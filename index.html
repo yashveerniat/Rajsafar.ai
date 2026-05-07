@@ -1,0 +1,1789 @@
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RaajSafar AI – Smart Rajasthan Tourism Platform</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        :root {
+            --jaipur-pink: #e91e63;
+            --jaisalmer-gold: #d4a017;
+            --udaipur-blue: #1a73e8;
+            --desert-sand: #f9e0ae;
+            --royal-maroon: #7b2146;
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            background: radial-gradient(circle at 15% 20%, rgba(255,205,178,0.55), transparent 50%),
+                        radial-gradient(circle at 85% 0%, rgba(186,230,253,0.45), transparent 45%),
+                        linear-gradient(135deg, #fff5f0 0%, #ffe1d2 45%, #f9d4dc 75%, #f8efff 100%);
+            background-attachment: fixed;
+            font-family: 'Poppins', sans-serif;
+            color: #2f1f1c;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        .font-royal { font-family: 'Playfair Display', serif; }
+        .glass { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(18px); }
+        .card-hover { transition: transform 0.35s ease, box-shadow 0.35s ease; }
+        .card-hover:hover { transform: translateY(-8px) scale(1.01); box-shadow: 0 25px 45px rgba(0,0,0,0.12); }
+        .btn-aurora {
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-aurora::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, rgba(255,255,255,0.3), rgba(255,255,255,0));
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
+        }
+        .btn-aurora:hover::after { transform: translateX(100%); }
+        #exploreMap { height: 560px; border-radius: 1.5rem; }
+        .modal { transition: opacity 0.25s ease, visibility 0.25s ease; }
+        .modal.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .modal.visible { opacity: 1; visibility: visible; pointer-events: auto; }
+        .typing-indicator span {
+            display: inline-block; width: 8px; height: 8px; margin: 0 2px; border-radius: 50%; background: var(--jaipur-pink);
+            animation: typing 1.2s infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+        .pulse-ring { animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(233,30,99,0.4);} 70% {box-shadow:0 0 0 20px rgba(233,30,99,0);} 100% {box-shadow:0 0 0 0 rgba(233,30,99,0);} }
+        .floating { animation: float 6s ease-in-out infinite; }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-8px); } 100% { transform: translateY(0px); } }
+        .section-content { display: none; }
+        .section-content.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity:0; transform: translateY(10px);} to { opacity:1; transform: translateY(0);} }
+        .leaflet-popup-content-wrapper { border-radius: 1rem; }
+        .leaflet-popup-content { margin: 0; }
+        .leaflet-popup-content div { font-size: 13px; }
+        .nav-active { color: var(--jaipur-pink) !important; }
+        .thanks-badge { animation: float 4s ease-in-out infinite; }
+        .women-gradient {
+            background: linear-gradient(120deg, rgba(255,105,180,0.15), rgba(103,58,183,0.15));
+        }
+        .safety-badge {
+            animation: pulse 2.5s infinite;
+            box-shadow: 0 0 0 rgba(236,72,153, 0.3);
+        }
+        .chat-chip { transition: transform 0.2s ease; }
+        .chat-chip:hover { transform: translateY(-2px); }
+        .glow-card {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+            border: 1px solid transparent;
+        }
+        .glow-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, rgba(255,255,255,0.18), rgba(255,255,255,0));
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .glow-card:hover {
+            transform: translateY(-6px) scale(1.01);
+            border-color: rgba(233,30,99,0.35);
+            box-shadow: 0 25px 45px rgba(233,30,99,0.18);
+        }
+        .glow-card:hover::after { opacity: 1; }
+        .floating-icon {
+            animation: float 8s ease-in-out infinite;
+        }
+        .sparkle-bg {
+            background-image: radial-gradient(circle at 10% 20%, rgba(255,255,255,0.3), transparent 30%),
+                              radial-gradient(circle at 80% 0%, rgba(255,255,255,0.25), transparent 35%);
+        }
+        .shine {
+            background-image: linear-gradient(120deg, rgba(255,255,255,0.2), rgba(255,255,255,0));
+            background-size: 200%;
+            animation: shine 6s linear infinite;
+        }
+        @keyframes shine {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .hover-pill {
+            transition: transform 0.3s ease, background 0.3s ease;
+        }
+        .hover-pill:hover {
+            transform: translateY(-3px);
+            background: linear-gradient(120deg, rgba(233,30,99,0.12), rgba(244,143,177,0.2));
+        }
+        .section-tag {
+            letter-spacing: 0.4em;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 15% 20%, rgba(255,182,193,0.25), transparent 45%),
+                        radial-gradient(circle at 85% 10%, rgba(186,230,253,0.25), transparent 40%);
+            z-index: -1;
+            animation: shimmer 18s linear infinite;
+        }
+        @keyframes shimmer {
+            0% { transform: translateX(0); }
+            50% { transform: translateX(20px) translateY(-10px); }
+            100% { transform: translateX(0); }
+        }
+        .spark-pill {
+            position: relative;
+            overflow: hidden;
+        }
+        .spark-pill::before {
+            content: '';
+            position: absolute;
+            width: 120%;
+            height: 100%;
+            top: 0;
+            left: -120%;
+            background: linear-gradient(120deg, transparent, rgba(255,255,255,0.5), transparent);
+            animation: sweep 4s infinite;
+        }
+        @keyframes sweep {
+            0% { left: -120%; }
+            60% { left: 120%; }
+            100% { left: 120%; }
+        }
+        .timeline-card {
+            position: relative;
+            padding-left: 1.75rem;
+        }
+        .timeline-card::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 0.35rem;
+            width: 8px;
+            height: 8px;
+            background: var(--jaipur-pink);
+            border-radius: 999px;
+            box-shadow: 0 0 0 6px rgba(233,30,99,0.12);
+        }
+        .timeline-card::after {
+            content: '';
+            position: absolute;
+            left: 13px;
+            top: 1.5rem;
+            width: 2px;
+            height: calc(100% - 1.5rem);
+            background: rgba(233,30,99,0.2);
+        }
+        .timeline-card:last-child::after { display: none; }
+        .glow-hover {
+            transition: transform 0.35s ease, box-shadow 0.35s ease;
+        }
+        .glow-hover:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 18px 30px rgba(233,30,99,0.15);
+        }
+        .nav-btn, .trip-btn, .filter-btn, .donation-btn {
+            transition: all 0.3s ease;
+        }
+        .nav-btn:hover, .trip-btn:hover, .filter-btn:hover, .donation-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 18px rgba(233,30,99,0.12);
+        }
+        .logo-pill {
+            border: 1px solid rgba(255,255,255,0.6);
+            background: rgba(255,255,255,0.25);
+            border-radius: 999px;
+            padding: 0.75rem 1.5rem;
+            color: #7b2146;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            box-shadow: 0 10px 20px rgba(255,255,255,0.4);
+            backdrop-filter: blur(6px);
+        }
+        .logo-pill i { color: var(--jaipur-pink); }
+        .logo-track {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+        }
+        .ai-crest {
+            position: relative;
+            width: 52px;
+            height: 52px;
+            border-radius: 18px;
+            background: radial-gradient(circle at 30% 30%, #fff5f7, #ec4899);
+            color: white;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: 0.05em;
+            box-shadow: 0 15px 35px rgba(236,72,153,0.45);
+            overflow: hidden;
+        }
+        .ai-crest::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, transparent, rgba(255,255,255,0.6), transparent);
+            animation: sweep 4s infinite;
+        }
+        .ai-crest span {
+            position: relative;
+            z-index: 1;
+        }
+        .chat-chip.active {
+            background: linear-gradient(120deg, rgba(233,30,99,0.15), rgba(244,143,177,0.35));
+            color: #b41652;
+        }
+        .floating-kite {
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            right: 12%;
+            top: -30px;
+            opacity: 0.3;
+            animation: float 8s ease-in-out infinite;
+        }
+        .floating-camel {
+            position: absolute;
+            left: 5%;
+            bottom: -20px;
+            width: 120px;
+            opacity: 0.2;
+            animation: float 10s ease-in-out infinite;
+        }
+        .partner-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .partner-logo {
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 999px;
+            padding: 0.6rem 1.5rem;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            backdrop-filter: blur(6px);
+        }
+        .partner-logo i { color: #fde68a; }
+        .partner-logo:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 25px rgba(255,255,255,0.15);
+        }
+        main > section {
+            margin-bottom: 3.5rem;
+        }
+        .text-royal {
+            color: var(--royal-maroon);
+        }
+        .footfall-card {
+            position: relative;
+            border-radius: 1.75rem;
+            padding: 1.5rem;
+            background: linear-gradient(145deg, rgba(255,255,255,0.98), rgba(255,237,245,0.92));
+            border: 1px solid rgba(233,30,99,0.08);
+            box-shadow: 0 18px 35px rgba(123,33,70,0.08);
+            overflow: hidden;
+            transition: transform 0.35s ease, box-shadow 0.35s ease;
+        }
+        .footfall-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 85% 15%, rgba(233,30,99,0.18), transparent 45%);
+            opacity: 0;
+            transition: opacity 0.35s ease;
+        }
+        .footfall-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 25px 45px rgba(123,33,70,0.18);
+        }
+        .footfall-card:hover::after { opacity: 1; }
+        .footfall-label {
+            letter-spacing: 0.28em;
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            color: rgba(123,33,70,0.65);
+        }
+        .footfall-chip {
+            border-radius: 999px;
+            padding: 0.35rem 0.9rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+        #footfallCards {
+            gap: 2rem;
+        }
+        main > section {
+            margin-bottom: 4.5rem;
+        }
+        .royal-section {
+            border-radius: 2.25rem;
+            padding: 2.5rem;
+            background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,247,237,0.92));
+            border: 1px solid rgba(233,30,99,0.08);
+            box-shadow: 0 30px 80px rgba(123,33,70,0.12);
+        }
+        .royal-heading {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2rem, 4vw, 3rem);
+            color: var(--royal-maroon);
+            position: relative;
+        }
+        .royal-heading::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: -12px;
+            width: 90px;
+            height: 4px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #fbbf24, #ec4899);
+        }
+        .spark-divider {
+            width: 60px;
+            height: 4px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(236,72,153,0.8), rgba(255,193,7,0.8));
+            margin: 1rem 0 2rem;
+        }
+        .hover-tilt {
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+        }
+        .hover-tilt:hover {
+            transform: translateY(-10px) rotate(-0.5deg);
+            box-shadow: 0 30px 60px rgba(124,45,18,0.15);
+        }
+        .golden-glow {
+            position: relative;
+            overflow: hidden;
+        }
+        .golden-glow::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.4), transparent 55%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .golden-glow:hover::before {
+            opacity: 1;
+        }
+        .badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            border-radius: 999px;
+            padding: 0.35rem 0.9rem;
+            background: rgba(255,255,255,0.4);
+            border: 1px solid rgba(255,255,255,0.6);
+            font-size: 0.75rem;
+        }
+        .floating-ornament {
+            position: absolute;
+            width: 110px;
+            aspect-ratio: 1;
+            border-radius: 38% 62% 70% 30% / 30% 40% 60% 70%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.7), rgba(236,72,153,0.45));
+            filter: blur(0.2px);
+            animation: float 12s ease-in-out infinite;
+            opacity: 0.35;
+        }
+        .footfall-card::before {
+            content: '';
+            position: absolute;
+            inset: 12px;
+            border-radius: 1.5rem;
+            border: 1px dashed rgba(233,30,99,0.25);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .footfall-card:hover::before {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating Buttons -->
+    <button id="aiChatBtn" class="fixed bottom-24 left-5 z-50 w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400 text-white flex items-center justify-center shadow-2xl pulse-ring" aria-label="AI Assistant" onclick="toggleAIChat()">
+        <div class="ai-crest"><span>AI</span></div>
+    </button>
+    <button class="fixed bottom-24 right-5 z-50 w-16 h-16 rounded-full bg-red-600 text-white flex flex-col items-center justify-center shadow-2xl animate-pulse" onclick="openSOS()" aria-label="SOS">
+        <i class="fas fa-exclamation-triangle text-xl"></i>
+        <span class="text-[10px] font-bold">SOS</span>
+    </button>
+
+    <!-- AI Chat Modal -->
+    <section id="aiChatModal" class="modal hidden fixed bottom-32 left-4 md:left-8 z-50 w-[90vw] max-w-md bg-white rounded-3xl shadow-2xl overflow-y-auto">
+        <header class="bg-gradient-to-r from-pink-600 to-purple-600 p-4 flex items-center justify-between text-white">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center"><i class="fas fa-robot text-lg"></i></div>
+                <div>
+                    <h3 class="font-semibold">RaajSafar AI</h3>
+                    <p class="text-xs" data-translate="aiAssistant">Your travel co-pilot</p>
+                </div>
+            </div>
+            <button class="text-white/80" onclick="toggleAIChat()"><i class="fas fa-times"></i></button>
+        </header>
+        <div id="chatMessages" class="h-96 overflow-y-auto bg-gray-50 p-4 space-y-4">
+            <div class="flex gap-3">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-r from-pink-500 to-red-500 flex items-center justify-center text-white"><i class="fas fa-robot text-xs"></i></div>
+                <div class="bg-white rounded-2xl rounded-tl-none p-3 text-sm shadow" data-translate="aiWelcome">Namaste! I can plan trips, find safe routes, suggest food and connect you to emergency help. Ask me anything!</div>
+            </div>
+        </div>
+        <div class="p-3 flex flex-wrap gap-2 bg-white border-t">
+            <button class="chat-chip px-3 py-1 text-xs bg-pink-100 text-pink-700 rounded-full" onclick="askAI('Plan a 5 day itinerary covering forts and deserts')">5-Day Fort Trail</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-amber-100 text-amber-700 rounded-full" onclick="askAI('Nearest hospital right now?')">Nearest hospital</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-green-100 text-green-700 rounded-full" onclick="askAI('What to eat in Jaipur?')">Food tips</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded-full" onclick="askAI('Tell me about festivals in December')">Festival alerts</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-purple-100 text-purple-700 rounded-full" onclick="askAI('Solo woman travel plan in Rajasthan please')">Women safety plan</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-rose-100 text-rose-700 rounded-full" onclick="askAI('Give me a sunrise to stargaze plan around Jaipur')">Sunrise to Stargaze</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-indigo-100 text-indigo-700 rounded-full" onclick="askAI('Show eco-friendly rural stays this week')">Eco stays</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-lime-100 text-lime-700 rounded-full" onclick="askAI('Best winter foods and markets?')">Winter eats</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-cyan-100 text-cyan-700 rounded-full" onclick="askAI('Where can I see live folk performances?')">Folk shows</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-fuchsia-100 text-fuchsia-700 rounded-full" onclick="askAI('Help me verify my cab and driver details')">Cab verify</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-teal-100 text-teal-700 rounded-full" onclick="askAI('How to manage water & health in desert?')">Desert health</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-slate-100 text-slate-700 rounded-full" onclick="askAI('Any hidden photo spots in Udaipur?')">Photo spots</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-emerald-100 text-emerald-700 rounded-full" onclick="askAI('Plan a women-only retreat weekend')">Women retreat</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-yellow-100 text-yellow-700 rounded-full" onclick="askAI('Need help translating Hindi phrases')">Phrasebook</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-rose-50 text-rose-700 rounded-full" onclick="askAI('What are PHED alerts in Jaipur today?')">PHED updates</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-indigo-50 text-indigo-700 rounded-full" onclick="askAI('Where can I find women-led homestays?')">Women homestays</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-amber-50 text-amber-700 rounded-full" onclick="askAI('Share a mindful wellness trail in Mount Abu')">Wellness trail</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-blue-50 text-blue-700 rounded-full" onclick="askAI('Show me emergency contacts for each city')">Emergency contacts</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-green-50 text-green-700 rounded-full" onclick="askAI('What rural craft villages are open now?')">Craft villages</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-purple-50 text-purple-700 rounded-full" onclick="askAI('Help me report an unsafe cab?')">Report cab</button>
+            <button class="chat-chip px-3 py-1 text-xs bg-pink-50 text-pink-700 rounded-full" onclick="askAI('Give me 24h itinerary for photographers')">Photo itinerary</button>
+        </div>
+        <div class="p-4 bg-white border-t flex gap-2">
+            <input id="aiInput" type="text" placeholder="Ask about trips, safety, food..." class="flex-1 border rounded-2xl px-4 py-2 text-sm" onkeydown="if(event.key==='Enter') sendAIMessage()">
+            <button class="bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-2xl px-4" onclick="sendAIMessage()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </section>
+
+    <!-- SOS Modal -->
+    <section id="sosModal" class="modal hidden fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <h2 class="text-2xl font-bold text-red-600 flex items-center gap-2"><i class="fas fa-bell"></i> Emergency Desk</h2>
+                <p class="text-sm text-gray-500" data-translate="emergencySubtext">Help is being prepared. Share accurate info.</p>
+                <div class="grid grid-cols-3 gap-3 my-6 text-center text-white text-xs font-bold">
+                    <a href="tel:112" class="bg-red-600 rounded-2xl p-3 shadow"><span>112</span><p>Emergency</p></a>
+                    <a href="tel:108" class="bg-orange-500 rounded-2xl p-3 shadow"><span>108</span><p>Ambulance</p></a>
+                    <a href="tel:100" class="bg-blue-600 rounded-2xl p-3 shadow"><span>100</span><p>Police</p></a>
+                </div>
+                <div>
+                    <h3 class="font-semibold mb-2">Emergency Type</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button class="emergency-type border rounded-2xl p-3 text-left" onclick="selectEmergency(this,'Medical')"><i class="fas fa-heartbeat text-red-500 mr-2"></i>Medical</button>
+                        <button class="emergency-type border rounded-2xl p-3 text-left" onclick="selectEmergency(this,'Accident')"><i class="fas fa-car-crash text-orange-500 mr-2"></i>Accident</button>
+                        <button class="emergency-type border rounded-2xl p-3 text-left" onclick="selectEmergency(this,'Lost')"><i class="fas fa-map-marker-alt text-blue-500 mr-2"></i>Lost</button>
+                        <button class="emergency-type border rounded-2xl p-3 text-left" onclick="selectEmergency(this,'Unsafe')"><i class="fas fa-user-shield text-purple-500 mr-2"></i>Unsafe</button>
+                    </div>
+                </div>
+                <div class="mt-4 text-sm text-gray-600" id="userLocationText">📍 Detecting location...</div>
+                <button class="mt-4 w-full bg-green-500 text-white rounded-2xl py-3" onclick="shareEmergencyLocation()"><i class="fas fa-share-nodes mr-2"></i>Share live location</button>
+                <button id="liveTrackingBtn" class="mt-2 w-full border-2 border-green-500 text-green-600 rounded-2xl py-3 flex items-center justify-center gap-2" onclick="toggleLiveTracking()"><i class="fas fa-location-arrow"></i><span data-translate="sosLiveTracking">Enable live tracking</span></button>
+                <p id="liveTrackingStatus" class="mt-2 text-xs text-gray-500">Tracking updates appear here.</p>
+                <button class="mt-3 w-full border rounded-2xl py-3" onclick="closeSOS()">Close</button>
+            </div>
+            <div class="bg-red-50 rounded-3xl p-4 overflow-y-auto">
+                <h3 class="font-semibold text-lg mb-3">Nearest Hospitals</h3>
+                <div id="sosHospitalList" class="space-y-3 text-sm"></div>
+                <div class="mt-4 text-xs text-gray-500">Distances auto-refresh when live tracking is ON.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Language Modal -->
+    <section id="languageModal" class="modal hidden fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-2xl w-full">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-semibold" data-translate="selectLanguage">Choose language</h3>
+                <button onclick="closeLanguageModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <p class="text-sm text-gray-500 mb-4" data-translate="languageHint">Switch entire experience into your language instantly.</p>
+            <div id="languageGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+        </div>
+    </section>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 glass border-b border-white/60">
+        <div class="max-w-7xl mx-auto px-4">
+            <nav class="flex items-center justify-between py-4">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="showSection('home')">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-500 to-orange-400 text-white flex items-center justify-center text-xl floating"><i class="fas fa-gopuram"></i></div>
+                    <div>
+                        <h1 class="font-royal text-2xl leading-6">RaajSafar <span class="text-pink-600">AI</span></h1>
+                        <p class="text-xs text-gray-500" data-translate="tagline">Smart travel, safer journeys</p>
+                        <div class="logo-track mt-2 text-[11px]">
+                            <span class="logo-pill"><i class="fas fa-crown"></i>Royal certified</span>
+                            <span class="logo-pill"><i class="fas fa-shield-heart"></i>Women assured</span>
+                            <span class="logo-pill hidden md:inline-flex"><i class="fas fa-language"></i>12+ languages</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="hidden md:flex gap-3 text-sm font-medium">
+                    <button class="nav-btn px-4 py-2 rounded-2xl bg-pink-50 text-pink-600" data-section="home" onclick="showSection('home')" data-translate="home">Home</button>
+                    <button class="nav-btn px-4 py-2 rounded-2xl text-gray-500" data-section="explore" onclick="showSection('explore')" data-translate="explore">Explore</button>
+                    <button class="nav-btn px-4 py-2 rounded-2xl text-gray-500" data-section="trips" onclick="showSection('trips')" data-translate="trips">Trips</button>
+                    <button class="nav-btn px-4 py-2 rounded-2xl text-gray-500" data-section="assist" onclick="showSection('assist')" data-translate="assist">Help Desk</button>
+                    <button class="nav-btn px-4 py-2 rounded-2xl text-gray-500" data-section="thanks" onclick="showSection('thanks')" data-translate="thanks">Thanks</button>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="hidden sm:flex items-center gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-500 text-white">
+                        <i class="fas fa-sun"></i>
+                        <div>
+                            <p class="font-bold text-sm" id="headerTemp">40°C</p>
+                            <p class="text-[11px] opacity-80" data-translate="Weather">April</p>
+                        </div>
+                    </div>
+                    <button class="border rounded-2xl px-3 py-2 flex items-center gap-2" onclick="openLanguageModal()"><i class="fas fa-globe"></i><span id="currentLangCode">EN</span></button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8 space-y-10">
+        <!-- Home -->
+        <section id="home-section" class="section-content active">
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400 rounded-3xl text-white p-8 shadow-xl relative overflow-hidden mb-6">
+                    <div class="absolute top-5 right-5 text-6xl opacity-30">🪁</div>
+                    <div class="absolute -bottom-6 -left-2 text-7xl opacity-20">🐫</div>
+                    <p class="uppercase text-xs tracking-[0.35em] mb-2">Innovation × Heritage</p>
+                    <h2 class="font-royal text-4xl md:text-5xl mb-4" data-translate="heroTitle">Discover Rajasthan confidently</h2>
+                    <p class="text-white/90 mb-6" data-translate="heroSubtitle">Live maps, SOS, AI trip planning, rural tourism and multilingual experience crafted for smart cities.</p>
+                    <div class="flex flex-wrap gap-3">
+                        <button class="btn-aurora bg-white text-pink-600 px-5 py-3 rounded-2xl font-semibold" onclick="showSection('explore')" data-translate="startExploring">Start exploring</button>
+                        <button class="btn-aurora border border-white text-white px-5 py-3 rounded-2xl" onclick="toggleAIChat()" data-translate="askAI">Ask AI</button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-3xl p-6 shadow-xl space-y-4 mb-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-gray-500 uppercase tracking-widest">Today's comfort index</p>
+                            <h3 class="text-2xl font-bold">Weather & Safety</h3>
+                        </div>
+                        <div class="flex gap-2">
+                            <select id="weatherCity" class="border rounded-2xl px-3 py-2 text-sm" onchange="updateWeatherPanel()"></select>
+                            <button class="px-3 py-2 rounded-2xl bg-pink-50 text-pink-600 text-xs" onclick="focusCityOnMap(document.getElementById('weatherCity').value)">Sync map</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3 text-center">
+                        <div class="bg-pink-50 rounded-2xl p-4 shadow-sm">
+                            <p class="text-xs text-gray-500">Day</p>
+                            <p class="text-2xl font-semibold" id="weatherDay">38°C</p>
+                            <p class="text-xs text-pink-500">Sunny</p>
+                        </div>
+                        <div class="bg-orange-50 rounded-2xl p-4 shadow-sm">
+                            <p class="text-xs text-gray-500">Night</p>
+                            <p class="text-2xl font-semibold" id="weatherNight">28°C</p>
+                            <p class="text-xs text-orange-500">Pleasant</p>
+                        </div>
+                        <div class="bg-blue-50 rounded-2xl p-4 shadow-sm">
+                            <p class="text-xs text-gray-500">Humidity</p>
+                            <p class="text-2xl font-semibold" id="weatherRain">19%</p>
+                            <p class="text-xs text-blue-500">Humid</p>
+                        </div>
+                    </div>
+                    <ul id="weatherTips" class="list-disc text-sm text-gray-600 pl-5 space-y-1">
+                        
+                    </ul>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-5 gap-5">
+                <div class="glass rounded-3xl p-5 card-hover">
+                    <div class="w-12 h-12 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center mb-3"><i class="fas fa-map-marked-alt"></i></div>
+                    <h4 class="font-semibold mb-1">Smart Explorer</h4>
+                    <p class="text-sm text-gray-600">Live map with forts, hidden villages, women help desks and support desks.</p>
+                </div>
+                <div class="glass rounded-3xl p-5 card-hover">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-3"><i class="fas fa-heart-pulse"></i></div>
+                    <h4 class="font-semibold mb-1">SOS + Hospitals</h4>
+                    <p class="text-sm text-gray-600">One tap SOS, hospital list with distance, navigation and live tracking.</p>
+                </div>
+                <div class="glass rounded-3xl p-5 card-hover">
+                    <div class="w-12 h-12 rounded-2xl bg-green-100 text-green-600 flex items-center justify-center mb-3"><i class="fas fa-language"></i></div>
+                    <h4 class="font-semibold mb-1">Multilingual</h4>
+                    <p class="text-sm text-gray-600">English, Hindi, Marwari and 9 more languages for seamless journeys.</p>
+                </div>
+                <div class="glass rounded-3xl p-5 card-hover">
+                    <div class="w-12 h-12 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center mb-3"><i class="fas fa-user-shield"></i></div>
+                    <h4 class="font-semibold mb-1">Women-first safety</h4>
+                    <p class="text-sm text-gray-600">Pink patrol hotlines, safe stay picks and solo travel itineraries.</p>
+                </div>
+                <div class="glass rounded-3xl p-5 card-hover">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3"><i class="fas fa-chart-network"></i></div>
+                    <h4 class="font-semibold mb-1">AI insight radar</h4>
+                    <p class="text-sm text-gray-600">Predictive crowds, PHED alerts and climate comfort fused for pro-level trip timing.</p>
+                </div>
+            </div>
+
+            <section class="royal-section mt-8 mb-6">
+                <div class="flex flex-col lg:flex-row lg:items-center gap-6 mb-6">
+                    <div class="flex-1">
+                        <p class="section-tag text-pink-500">Culture atlas</p>
+                        <h3 class="royal-heading">Rajasthan living traditions</h3>
+                        <div class="spark-divider"></div>
+                        <p class="text-sm text-gray-600  ">Experience folk songs echoing in the Thar, block-print alleys of Bagru, camel fairs, and the divine Pushkar bath. This capsule shares how visitors can plug into authentic rituals respectfully.</p>
+                        <div class="spark-divider"></div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
+                            <div class="bg-white/80 rounded-2xl p-3">
+                                <p class="text-2xl font-bold text-pink-600">42</p>
+                                <p class="text-gray-600">Folk forms</p>
+                            </div>
+                            <div class="bg-white/80 rounded-2xl p-3">
+                                <p class="text-2xl font-bold text-amber-600">68</p>
+                                <p class="text-gray-600">Art hubs</p>
+                            </div>
+                            <div class="bg-white/80 rounded-2xl p-3">
+                                <p class="text-2xl font-bold text-blue-600">24</p>
+                                <p class="text-gray-600">Festivals</p>
+                            </div>
+                            <div class="bg-white/80 rounded-2xl p-3">
+                                <p class="text-2xl font-bold text-emerald-600">15</p>
+                                <p class="text-gray-600">Rural stays</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex-1 grid sm:grid-cols-2 gap-4">
+                        <div class="hover-tilt bg-white rounded-2xl p-4 shadow relative overflow-hidden">
+                            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSRebgbcsYonZrKsz_1VRRfQ_QIzO7TIUMXS9qn1cj8t4XdxKlxVQnwhyZ14w2zuFhIDVs&usqp=CAU" alt="Ghoomar dance" class="rounded-2xl mb-3 h-32 w-full object-cover">
+                            <h4 class="font-semibold text-pink-600">Folk performances</h4>
+                            <p class="text-sm text-gray-600">Kalbeliya, Ghoomar & Manganiyar shows at desert camps, Bagore Ki Haveli and heritage hotels.</p>
+                            <p class="text-xs text-gray-500 mt-2">Best slots 7-9PM • Book via AI concierge</p>
+                        </div>
+                        <div class="hover-tilt bg-white rounded-2xl p-4 shadow relative overflow-hidden">
+                            <img src="https://www.rajasthantourplanner.com/blog/wp-content/uploads/2018/02/shekhawati2.jpg" alt="Shekhawati fresco" class="rounded-2xl mb-3 h-32 w-full object-cover">
+                            <h4 class="font-semibold text-amber-600">Shekhawati fresco walk</h4>
+                            <p class="text-sm text-gray-600">Mandawa & Nawalgarh mural trails guided by local artists, ending with brass dinnerware demos.</p>
+                            <p class="text-xs text-gray-500 mt-2">Morning 8-11AM • Rural lunch add-on</p>
+                        </div>
+                        <div class="hover-tilt bg-white rounded-2xl p-4 shadow relative overflow-hidden">
+                            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyV3jsFOQzL6M7NevKolIOFIiqviBAqtstIVXpA1IMYr5H_Cg_Vcql74nZkGdhRGly6z0&usqp=CAU" alt="Blue pottery" class="rounded-2xl mb-3 h-32 w-full object-cover">
+                            <h4 class="font-semibold text-blue-600">Craft ateliers</h4>
+                            <p class="text-sm text-gray-600">Hands-on blue pottery, block printing, miniature painting and camel leather craft residencies.</p>
+                            <p class="text-xs text-gray-500 mt-2">Book via Assist tab • Materials included</p>
+                        </div>
+                        <div class="hover-tilt bg-white rounded-2xl p-4 shadow relative overflow-hidden">
+                            <img src="https://blog.dookinternational.com/wp-content/uploads/2017/06/a24.jpg" alt="Camel festival" class="rounded-2xl mb-3 h-32 w-full object-cover">
+                            <h4 class="font-semibold text-emerald-600">Festivals & fairs</h4>
+                            <p class="text-sm text-gray-600">Pushkar Mela, Desert Festival, Mount Abu Winter Carnival with VIP passes & safety escorts.</p>
+                            <p class="text-xs text-gray-500 mt-2">Alerts in Assist • Women-only pens available</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6 flex flex-wrap gap-3 text-xs text-gray-600">
+                    <span class="badge-pill"><i class="fas fa-drum text-pink-500"></i> Kalbeliya circuits</span>
+                    <span class="badge-pill"><i class="fas fa-camel text-amber-500"></i> Bikaner camel safaris</span>
+                    <span class="badge-pill"><i class="fas fa-music text-purple-500"></i> Manganiyar nights</span>
+                    <span class="badge-pill"><i class="fas fa-leaf text-emerald-500"></i> Bishnoi eco-villages</span>
+                </div>
+            </section>
+
+            <div class="grid lg:grid-cols-2 gap-5">
+                <div class="bg-white rounded-3xl p-6 shadow space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="section-tag text-pink-500 mb-1" data-translate="reviewsTag">Voices</p>
+                            <h3 class="text-2xl font-royal" data-translate="travelerStoriesTitle">Traveler love & reviews</h3>
+                        </div>
+                        <span class="text-xs text-gray-400" data-translate="globalVoices">Voices from 42 countries</span>
+                    </div>
+                    <div id="reviewGrid" class="grid sm:grid-cols-2 gap-3"></div>
+                    <div class="bg-rose-50 border border-rose-100 rounded-2xl p-4 text-sm text-rose-700 flex items-center gap-3">
+                        <i class="fas fa-quote-left text-xl"></i>
+                        <p>“Each itinerary card now shows crowd comfort, nearest hospital and direct navigation for stress-free travel.”</p>
+                    </div>
+                </div>
+                <div class="bg-gradient-to-br from-sky-500 to-indigo-600 text-white rounded-3xl p-6 shadow space-y-3">
+                    <h3 class="text-xl font-semibold">Global language cockpit</h3>
+                    <p class="text-sm text-white/80">Switch between 12 languages anytime. Voice-ready flows for SOS & AI chat help international guests stay confident.</p>
+                    <ul class="text-sm text-white/80 space-y-1">
+                        <li>• Auto language memory per device</li>
+                        <li>• Phrasebook for quick help</li>
+                        <li>• AI answers in your chosen language</li>
+                    </ul>
+                    <button class="bg-white text-indigo-600 px-4 py-3 rounded-2xl font-semibold" onclick="openLanguageModal()">Change language</button>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-3xl text-white p-6 flex flex-wrap items-center gap-6 mt-6">
+                <div class="flex-1">
+                    <h3 class="text-2xl font-semibold mb-1">Live PHED & Smart City signals</h3>
+                    <p class="text-sm text-white/80">Water cuts, crowd alerts, pollution reports and festival advisories integrated for tourists & citizens.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div class="bg-white/10 rounded-2xl p-3"><p class="text-3xl font-bold">12</p><p>City Alerts</p></div>
+                    <div class="bg-white/10 rounded-2xl p-3"><p class="text-3xl font-bold">7</p><p>Water updates</p></div>
+                </div>
+                <button class="btn-aurora bg-white text-blue-600 px-4 py-3 rounded-2xl font-semibold" onclick="showSection('assist')">View dashboard</button>
+            </div>
+        </section>
+
+        <!-- Explore Section -->
+        <section id="explore-section" class="section-content">
+            <div class="flex flex-wrap items-center gap-3 mb-4">
+                <h2 class="text-3xl font-royal flex-1">🗺️ Map Explorer</h2>
+                <input id="searchInput" type="text" placeholder="Search forts, temples, hospitals" class="border rounded-2xl px-4 py-2 text-sm" oninput="filterBySearch()">
+                <button class="px-4 py-2 rounded-2xl border" onclick="centerOnUser()"><i class="fas fa-location-crosshairs mr-2"></i>My location</button>
+            </div>
+            <div class="flex flex-wrap gap-3 mb-4">
+                <button class="filter-btn px-4 py-2 rounded-2xl bg-pink-500 text-white" onclick="filterMarkers('all', this)">All</button>
+                <button class="filter-btn px-4 py-2 rounded-2xl bg-white border" onclick="filterMarkers('heritage', this)">🏰 Heritage</button>
+                <button class="filter-btn px-4 py-2 rounded-2xl bg-white border" onclick="filterMarkers('nature', this)">🌿 Nature</button>
+                <button class="filter-btn px-4 py-2 rounded-2xl bg-white border" onclick="filterMarkers('religious', this)">🛕 Spiritual</button>
+                <button class="filter-btn px-4 py-2 rounded-2xl bg-white border" onclick="filterMarkers('hospital', this)">🏥 Hospitals</button>
+                <button class="filter-btn px-4 py-2 rounded-2xl bg-white border" onclick="filterMarkers('support', this)">🛟 Support</button>
+                <button class="filter-btn px-4 py-2 rounded-2xl bg-white border" onclick="filterMarkers('women', this)">👩‍🦰 Women help</button>
+            </div>
+            <div id="exploreMap" class="shadow-xl"></div>
+            <p id="mapStatus" class="text-xs text-gray-500 mt-2">Loading map intelligence...</p>
+            <div class="mt-4 grid md:grid-cols-3 gap-4">
+                <div class="bg-white rounded-3xl p-4 shadow card-hover">
+                    <h3 class="font-semibold mb-2">Nearest help</h3>
+                    <div id="nearestInfo" class="text-sm text-gray-600">Tap any marker to view hospital/police within 5 km.</div>
+                </div>
+                <div class="bg-white rounded-3xl p-4 shadow card-hover">
+                    <h3 class="font-semibold mb-2" data-translate="cityInsightTitle">City climate snapshot</h3>
+                    <div class="text-xs text-gray-500" data-translate="cityInsightHint">Tap marker or select city to sync map & weather.</div>
+                    <div class="mt-3 space-y-1">
+                        <p class="text-xs text-gray-500">Focus city</p>
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-lg font-semibold" id="cityInsightName">Jaipur</h4>
+                            <span class="text-sm bg-pink-50 text-pink-600 rounded-xl px-3 py-1" id="cityInsightTemp">22°C / 8°C</span>
+                        </div>
+                        <p class="text-sm text-gray-500" id="cityInsightRain">Humid 3%</p>
+                        <p class="text-sm" id="cityInsightTips">Carry Water</p>
+                        <p class="text-sm" id="cityInsightHighlight">Top experiences: Amer Fort, Hawa Mahal</p>
+                        <div class="flex flex-wrap gap-2 pt-2">
+                            <button class="px-3 py-2 rounded-2xl border text-xs" onclick="focusCityOnMap(currentInsightCity)">Focus on map</button>
+                            <button class="px-3 py-2 rounded-2xl bg-pink-500 text-white text-xs" onclick="openCityDirections('google')">Google Maps</button>
+                            <button class="px-3 py-2 rounded-2xl bg-blue-500 text-white text-xs" onclick="openCityDirections('mappls')">Mappls</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-3xl p-4 shadow card-hover">
+                    <h3 class="font-semibold mb-2">Travel concierge</h3>
+                    <p class="text-sm text-gray-600">Sync AI chat with any marker to get stories, etiquette, and safe commute tips.</p>
+                    <ul class="text-sm text-gray-500 list-disc pl-4 space-y-1">
+                        <li>Route snapshots with traffic & water booths</li>
+                        <li>Trusted cab & guide hotline <strong>0141-5100100</strong></li>
+                        <li>Women patrol GPS overlay (pink markers)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mt-10 royal-section golden-glow">
+                <span class="floating-ornament" style="top:-30px; right:15%;"></span>
+                <span class="floating-ornament" style="bottom:-40px; left:12%; animation-delay:1.2s;"></span>
+                <div class="flex items-center justify-between flex-wrap gap-6 relative z-10">
+                    <div>
+                        <p class="section-tag text-pink-500">Crowd radar</p>
+                        <h3 class="royal-heading">Footfall intelligence board</h3>
+                        <div class="spark-divider"></div>
+                        <p class="text-sm text-gray-600 max-w-xl">Live-style crowd estimates powered by Smart City IoT, ticketing trends and PHED advisories so you can time every visit like a local pro.</p>
+                        <div class="spark-divider"></div>
+                        <div class="flex flex-wrap gap-2 text-xs text-amber-700">
+                            <span class="badge-pill bg-amber-100 text-amber-700"><i class="fas fa-broadcast-tower"></i> IoT counters</span>
+                            <span class="badge-pill bg-rose-100 text-rose-700"><i class="fas fa-ticket-alt"></i> Ticket scans</span>
+                            <span class="badge-pill bg-blue-100 text-blue-700"><i class="fas fa-cloud-sun"></i> Weather overlay</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 bg-white rounded-2xl px-4 py-3 border border-pink-100 shadow-sm hover-tilt">
+                        <label class="text-xs text-pink-700 uppercase tracking-[0.3em]">Filter</label>
+                        <select id="footfallFilter" class="border rounded-2xl px-3 py-2 text-sm bg-white" onchange="populateFootfall()">
+                            <option value="all">All</option>
+                            <option value="heritage">Heritage</option>
+                            <option value="spiritual">Spiritual</option>
+                            <option value="desert">Desert & Adventure</option>
+                            <option value="nature">Nature & Lakes</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-4 text-xs text-gray-500 relative z-10">
+                    <span class="footfall-chip bg-red-50 text-red-600 border-red-100">High = shoulder-to-shoulder</span>
+                    <span class="footfall-chip bg-amber-50 text-amber-600 border-amber-100">Medium = lively</span>
+                    <span class="footfall-chip bg-emerald-50 text-emerald-600 border-emerald-100">Low = relaxed</span>
+                </div>
+                <div id="footfallCards" class="mt-6 grid md:grid-cols-2 xl:grid-cols-3"></div>
+                <p class="text-xs text-gray-400 mt-6 relative z-10">Estimates refresh every 30 minutes • Data sources: Tourism Dept footfall sensors, Smart City camera analytics, PHED public convenience logs.</p>
+            </div>
+        </section>
+
+        <!-- Trips Section -->
+        <section id="trips-section" class="section-content">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl font-royal">AI Trip Planner</h2>
+                <p class="text-gray-500">Choose duration and get climate-ready itineraries with directions.</p>
+            </div>
+            <div class="flex flex-wrap justify-center gap-3 mb-6">
+                <button class="trip-btn px-4 py-2 rounded-2xl bg-pink-500 text-white" onclick="showTrip(1,this)">1 Day</button>
+                <button class="trip-btn px-4 py-2 rounded-2xl border" onclick="showTrip(2,this)">2 Days</button>
+                <button class="trip-btn px-4 py-2 rounded-2xl border" onclick="showTrip(3,this)">3 Days</button>
+                <button class="trip-btn px-4 py-2 rounded-2xl border" onclick="showTrip(5,this)">5 Days</button>
+                <button class="trip-btn px-4 py-2 rounded-2xl border" onclick="showTrip(7,this)">7 Days</button>
+                <button class="trip-btn px-4 py-2 rounded-2xl border" onclick="showTrip(10,this)">10 Days</button>
+            </div>
+            <div id="tripContent" class="space-y-4"></div>
+            <div class="flex flex-wrap justify-center gap-3 mt-6">
+                <button class="px-5 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white" onclick="downloadTrip()"><i class="fas fa-download mr-2"></i>Download</button>
+                <button class="px-5 py-3 rounded-2xl border" onclick="shareTrip()"><i class="fas fa-share-alt mr-2"></i>Share</button>
+            </div>
+        </section>
+
+        <!-- Assist Section -->
+        <section id="assist-section" class="section-content">
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-3xl p-6 shadow space-y-4 glow-card">
+                    <h3 class="text-xl font-semibold">City help desk</h3>
+                    <div class="grid grid-cols-2 gap-3 text-sm">
+                        <div class="bg-pink-50 rounded-2xl p-3">
+                            <p class="text-xs text-gray-500">Water alerts</p>
+                            <p class="text-2xl font-bold">4</p>
+                            <p class="text-[11px]">PHED push</p>
+                        </div>
+                        <div class="bg-blue-50 rounded-2xl p-3">
+                            <p class="text-xs text-gray-500">Traffic advisories</p>
+                            <p class="text-2xl font-bold">3</p>
+                            <p class="text-[11px]">Smart City</p>
+                        </div>
+                        <div class="bg-emerald-50 rounded-2xl p-3">
+                            <p class="text-xs text-gray-500">Air quality</p>
+                            <p class="text-2xl font-bold">Good</p>
+                            <p class="text-[11px]">AQI 62</p>
+                        </div>
+                        <div class="bg-amber-50 rounded-2xl p-3">
+                            <p class="text-xs text-gray-500">Festivals</p>
+                            <p class="text-2xl font-bold">2</p>
+                            <p class="text-[11px]">Crowd control</p>
+                        </div>
+                    </div>
+                    <ul class="text-sm text-gray-600 space-y-2">
+                        <li>• Jal Mahal water taxi paused 18 Dec (PHED pipeline test)</li>
+                        <li>• Jodhpur Clock Tower pedestrian only 5‑10pm</li>
+                        <li>• Pushkar cattle fair medical camp active till 28 Dec</li>
+                    </ul>
+                </div>
+                <div class="bg-white rounded-3xl p-6 shadow space-y-4">
+                    <h3 class="text-xl font-semibold">Tourist toolkit</h3>
+                    <div class="grid sm:grid-cols-2 gap-4 text-sm">
+                        <div class="border rounded-2xl p-4">
+                            <h4 class="font-semibold mb-2">Currency converter</h4>
+                            <div class="flex gap-2 mb-2">
+                                <input id="inrInput" type="number" placeholder="INR" class="border rounded-5xl  flex-1">
+                                <select id="currencySelect" class="border rounded-5xl px-2">
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="GBP">GBP</option>
+                                    <option value="JPY">JPY</option>
+                                </select>
+                            </div>
+                            <button class="w-full bg-pink-500 text-white rounded-xl py-2" onclick="convertCurrency()">Convert</button>
+                            <p id="currencyResult" class="mt-2 text-gray-600"></p>
+                        </div>
+                        <div class="border rounded-2xl p-4">
+                            <h4 class="font-semibold mb-2">Quick phrasebook</h4>
+                            <ul class="text-xs space-y-1">
+                                <li><strong>Namaste:</strong> नमस्ते / Khamma Ghani</li>
+                                <li><strong>Thank you:</strong> धन्यवाद / धणीवाद</li>
+                                <li><strong>Help me:</strong> मदद कीजिए</li>
+                                <li><strong>Where is water?:</strong> पानी कहाँ है?</li>
+                                <li><strong>How much?:</strong> कितना हुआ?</li>
+                            </ul>
+                        </div>
+                        <div class="border rounded-2xl p-4 sm:col-span-2">
+                            <h4 class="font-semibold mb-2">Packing list</h4>
+                            <div class="grid grid-cols-2 gap-1 text-xs">
+                                <label><input type="checkbox" class="mr-1">Layered jackets</label>
+                                <label><input type="checkbox" class="mr-1">Comfortable shoes</label>
+                                <label><input type="checkbox" class="mr-1">Reusable bottle</label>
+                                <label><input type="checkbox" class="mr-1">Cash & ID</label>
+                                <label><input type="checkbox" class="mr-1">Medicines</label>
+                                <label><input type="checkbox" class="mr-1">Power bank</label>
+                                <label><input type="checkbox" class="mr-1">Pepper spray</label>
+                                <label><input type="checkbox" class="mr-1">Printed permits</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 shadow space-y-5 women-gradient mt-6 border border-pink-100">
+                <div class="flex items-center justify-between flex-wrap gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-pink-500 text-white flex items-center justify-center safety-badge"><i class="fas fa-ribbon"></i></div>
+                        <div>
+                            <p class="section-tag text-pink-600" data-translate="womenTag">Safe heritages</p>
+                            <h3 class="text-2xl font-semibold" data-translate="womenSafetyTitle">Women safety command</h3>
+                            <p class="text-sm text-gray-600" data-translate="womenSafetySub">Solo-friendly journeys, pink patrol support and respectful homestays.</p>
+                        </div>
+                    </div>
+                    <button class="px-4 py-2 rounded-2xl bg-white text-pink-600 font-semibold hover-pill" onclick="filterMarkers('women')" data-translate="viewWomenLayer">View women layer</button>
+                </div>
+                <div class="grid lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl p-4 shadow-sm glow-card">
+                        <h4 class="font-semibold flex items-center gap-2" data-translate="womenSafetyTips"><i class="fas fa-shield-heart text-pink-500"></i>Smart safety playbook</h4>
+                        <ul id="womenTips" class="text-sm text-gray-600 list-disc pl-4 space-y-1 mt-2"></ul>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm glow-card">
+                        <h4 class="font-semibold flex items-center gap-2" data-translate="womenItineraryTitle"><i class="fas fa-route text-pink-500"></i>Pink-route itinerary</h4>
+                        <ul id="womenPlan" class="text-sm text-gray-600 space-y-2 mt-2"></ul>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm glow-card">
+                        <h4 class="font-semibold flex items-center gap-2" data-translate="womenSafeStay"><i class="fas fa-home-heart text-pink-500"></i>Safe stays & commute</h4>
+                        <ul id="womenStay" class="text-sm text-gray-600 space-y-2"></ul>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow-sm glow-card">
+                        <h4 class="font-semibold flex items-center gap-2" data-translate="womenContactsTitle"><i class="fas fa-phone-volume text-pink-500"></i>Rapid contacts</h4>
+                        <ul id="womenContacts" class="text-sm text-gray-600 space-y-1"></ul>
+                        <p class="text-xs text-gray-500 mt-2">Pink Auto helpline Jaipur: <strong>0141-2205000</strong></p>
+                    </div>
+                </div>
+                <div class="grid md:grid-cols-3 gap-3 text-sm">
+                    <div class="bg-white/60 rounded-2xl p-4 border border-pink-100">
+                        <p class="font-semibold text-pink-600" data-translate="womenBadge1">Pink patrol coverage</p>
+                        <p class="text-gray-600" data-translate="womenBadge1Desc">Live women squad markers refresh every 10 minutes with contact chips.</p>
+                    </div>
+                    <div class="bg-white/60 rounded-2xl p-4 border border-pink-100">
+                        <p class="font-semibold text-pink-600" data-translate="womenBadge2">Verified hosts</p>
+                        <p class="text-gray-600" data-translate="womenBadge2Desc">Government-certified homestays with women-only dorms and SOS buttons.</p>
+                    </div>
+                    <div class="bg-white/60 rounded-2xl p-4 border border-pink-100">
+                        <p class="font-semibold text-pink-600" data-translate="womenBadge3">Safe ride protocol</p>
+                        <p class="text-gray-600" data-translate="womenBadge3Desc">Cab OTP verification & quick share feature built into the AI assistant.</p>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-500" data-translate="womenFootnote">Live women patrol markers appear as pink icons on the map for instant support.</p>
+            </div>
+        </section>
+
+        <!-- Thanks Section -->
+        <section id="thanks-section" class="section-content">
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="bg-gradient-to-br from-rose-500 to-purple-600 text-white rounded-3xl p-8 relative overflow-hidden">
+                    <div class="absolute -right-6 -top-6 w-32 h-32 rounded-full border-4 border-white/30 thanks-badge flex items-center justify-center text-lg">💝</div>
+                    <p class="uppercase text-xs tracking-[0.4em]">Give Thanks</p>
+                    <h3 class="text-3xl font-royal mb-4" data-translate="thanksHero">Support Rajasthan keepers</h3>
+                    <p class="text-sm text-white/80 mb-6" data-translate="thanksSub">Donate to heritage restoration, artisans, rural tourism women groups and smart safety upgrades.</p>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-white/15 rounded-2xl p-4 text-center">
+                            <p class="text-2xl font-bold">₹50</p>
+                            <p class="text-xs">Water stations</p>
+                        </div>
+                        <div class="bg-white/15 rounded-2xl p-4 text-center">
+                            <p class="text-2xl font-bold">₹250</p>
+                            <p class="text-xs">Folk artists</p>
+                        </div>
+                        <div class="bg-white/15 rounded-2xl p-4 text-center">
+                            <p class="text-2xl font-bold">₹1000</p>
+                            <p class="text-xs">Fort upkeep</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-3xl p-6 shadow">
+                    <h3 class="font-semibold mb-3">Choose amount</h3>
+                    <div class="grid grid-cols-4 gap-3 text-sm">
+                        <button class="donation-btn border rounded-2xl py-3" onclick="setDonation(50)">₹50</button>
+                        <button class="donation-btn border rounded-2xl py-3" onclick="setDonation(100)">₹100</button>
+                        <button class="donation-btn border rounded-2xl py-3" onclick="setDonation(500)">₹500</button>
+                        <button class="donation-btn border rounded-2xl py-3" onclick="setDonation(1000)">₹1000</button>
+                    </div>
+                    <input id="customAmount" type="number" placeholder="Custom amount" class="w-full border rounded-2xl px-4 py-3 mt-4" oninput="setDonation(this.value)">
+                    <input id="donorName" type="text" placeholder="Your name" class="w-full border rounded-2xl px-4 py-3 mt-3">
+                    <textarea id="donorMsg" placeholder="Message of gratitude" class="w-full border rounded-2xl px-4 py-3 mt-3 h-24"></textarea>
+                    <button class="w-full bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-2xl py-3 mt-4" onclick="processDonation()">Contribute <span id="donationDisplay">₹0</span></button>
+                    <div class="flex justify-center gap-4 text-[11px] text-gray-500 mt-3">
+                        <span><i class="fas fa-shield-check text-green-500 mr-1"></i>Secure</span>
+                        <span><i class="fas fa-receipt text-amber-500 mr-1"></i>Receipt ready</span>
+                        <span><i class="fas fa-certificate text-blue-500 mr-1"></i>Govt verified</span>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-3xl p-6 shadow mt-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-[0.35em] text-pink-600">Impact tracker</p>
+                        <h3 class="text-xl font-semibold">Thanks fund in action</h3>
+                        <p class="text-sm text-gray-500">Every donated rupee keeps SOS volunteers, water booths and artisan families supported.</p>
+                    </div>
+                    <span class="text-xs text-gray-400">Updated weekly</span>
+                </div>
+                <div class="grid md:grid-cols-3 gap-4 mt-4">
+                    <div class="border rounded-2xl p-4 flex flex-col gap-2">
+                        <div class="flex items-center gap-2 text-pink-600 font-semibold"><i class="fas fa-ambulance"></i><span>Desert SOS</span></div>
+                        <p class="text-sm text-gray-600">₹18,000 from traveler thanks rushed Meera & Ken to Jaisalmer Govt Hospital within 32 minutes.</p>
+                        <p class="text-xs text-gray-400">12 Dec · 2 first responders</p>
+                    </div>
+                    <div class="border rounded-2xl p-4 flex flex-col gap-2">
+                        <div class="flex items-center gap-2 text-amber-600 font-semibold"><i class="fas fa-hand-holding-water"></i><span>Water booths</span></div>
+                        <p class="text-sm text-gray-600">₹9,500 ensured 14 desert highway refill booths stayed stocked for Christmas rush.</p>
+                        <p class="text-xs text-gray-400">16 Dec · PHED partners</p>
+                    </div>
+                    <div class="border rounded-2xl p-4 flex flex-col gap-2">
+                        <div class="flex items-center gap-2 text-purple-600 font-semibold"><i class="fas fa-people-carry"></i><span>Artisan care</span></div>
+                        <p class="text-sm text-gray-600">₹12,400 stipends helped 32 women guides in Mandawa continue heritage walks safely.</p>
+                        <p class="text-xs text-gray-400">18 Dec · Rural tourism</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-3xl p-6 shadow mt-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-semibold" data-translate="thanksWallTitle">Wall of gratitude</h3>
+                    <p class="text-xs text-gray-500" data-translate="thanksWallSub">Messages from travelers supporting Rajasthan</p>
+                </div>
+                <div id="thanksWall" class="grid md:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bottom nav -->
+    <nav class="fixed bottom-0 inset-x-0 bg-white border-t shadow-inner z-40 md:hidden">
+        <div class="flex justify-around py-2 text-xs">
+            <button class="nav-item flex flex-col items-center text-pink-600" data-section="home" onclick="showSection('home')"><i class="fas fa-home text-lg"></i><span>Home</span></button>
+            <button class="nav-item flex flex-col items-center text-gray-400" data-section="explore" onclick="showSection('explore')"><i class="fas fa-compass text-lg"></i><span>Explore</span></button>
+            <button class="flex flex-col items-center -mt-6" onclick="openSOS()"><div class="w-12 h-12 rounded-full bg-red-500 text-white flex items-center justify-center shadow"><i class="fas fa-plus"></i></div><span class="text-red-600 font-bold">SOS</span></button>
+            <button class="nav-item flex flex-col items-center text-gray-400" data-section="trips" onclick="showSection('trips')"><i class="fas fa-route text-lg"></i><span>Trips</span></button>
+            <button class="nav-item flex flex-col items-center text-gray-400" data-section="assist" onclick="showSection('assist')"><i class="fas fa-life-ring text-lg"></i><span>Assist</span></button>
+        </div>
+    </nav>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let map, userLocation = { lat: 26.9124, lng: 75.7873 }, markers = [], currentTrip = 1, donationAmount = 0;
+        let aiTyping, liveTrackingWatchId = null, userMarker = null, currentInsightCity = 'Jaipur';
+
+        const weatherByCity = {
+            'Jaipur': { day: 22, night: 8, rain: 2, tips: ['Dry weather, use moisturizer', 'Light woolens for morning/evening', 'Comfortable for day sightseeing'] },
+            'Jodhpur': { day: 25, night: 10, rain: 1, tips: ['Very dry air, stay hydrated', 'Use sunscreen in daytime', 'Cool and breezy evenings'] },
+            'Udaipur': { day: 20, night: 9, rain: 5, tips: ['Slight humidity, wear breathable clothes', 'Pleasant evenings near lakes', 'Light shawl for night'] },
+            'Jaisalmer': { day: 24, night: 6, rain: 0, tips: ['Extremely dry, carry lip balm', 'Cold desert nights', 'Hydration is important'] },
+            'Ajmer': { day: 21, night: 7, rain: 3, tips: ['Moderate humidity, stay fresh', 'Light layers for temperature change', 'Comfortable for walking'] },
+            'Pushkar': { day: 22, night: 8, rain: 4, tips: ['Moderate humidity near ghats', 'Carry water while exploring', 'Light clothes in daytime'] },
+            'Sawai Madhopur': { day: 23, night: 9, rain: 3, tips: ['Dry jungle climate, carry water', 'Early safari can be cool', 'Wear neutral-colored clothes'] },
+            'Bikaner': { day: 24, night: 7, rain: 1, tips: ['Very dry air, use moisturizer', 'Hot during midday', 'Stay hydrated throughout day'] },
+            'Chittorgarh': { day: 21, night: 7, rain: 2, tips: ['Dry and comfortable weather', 'Good for long walks', 'Carry light jacket for evening'] },
+            'Mount Abu': { day: 18, night: 6, rain: 6, tips: ['Higher humidity, carry light woolens', 'Cool and fresh air', 'Evenings can feel chilly'] },
+            'Rajsamand': { day: 20, night: 8, rain: 4, tips: ['Moderate humidity, breathable clothes', 'Pleasant for outdoor visits', 'Stay hydrated'] },
+            'Mandawa': { day: 23, night: 9, rain: 2, tips: ['Dry conditions, apply sunscreen', 'Comfortable for exploring havelis', 'Carry water bottle']}
+        };
+
+        const places = [
+            { id:1, name:'Amer Fort', city:'Jaipur', lat:26.9855, lng:75.8513, type:'heritage', fee:'₹200', timing:'8AM-5:30PM', crowd:'Moderate', rating:4.8, review:'Sunrise views over the Aravallis are magical.', image:'https://images.unsplash.com/photo-1599661046289-e31897846e41?w=400', info:'Hilltop palace with elephant rides' },
+            { id:2, name:'Hawa Mahal', city:'Jaipur', lat:26.9239, lng:75.8267, type:'heritage', fee:'₹50', timing:'9AM-5PM', crowd:'High', rating:4.7, review:'Great photo stop before 9am crowds.', image:'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=400', info:'Iconic façade with 953 windows' },
+            { id:3, name:'City Palace', city:'Jaipur', lat:26.9258, lng:75.8237, type:'heritage', fee:'₹500', timing:'9:30AM-5PM', crowd:'Moderate', rating:4.6, review:'Royal guards happily pose for photos.', image:'https://images.unsplash.com/photo-1587922546307-776227941871?w=400', info:'Museums, courtyards and royal guard' },
+            { id:4, name:'Jantar Mantar', city:'Jaipur', lat:26.9247, lng:75.8244, type:'heritage', fee:'₹50', timing:'9AM-4:30PM', crowd:'Low', rating:4.5, review:'Guided tours explain the astronomy instruments well.', image:'https://images.unsplash.com/photo-1590766940554-634e1dc386e2?w=400', info:'Astronomy park UNESCO site' },
+            { id:5, name:'Nahargarh Fort', city:'Jaipur', lat:26.9372, lng:75.8152, type:'nature', fee:'₹50', timing:'10AM-5:30PM', crowd:'Low', rating:4.6, review:'Best sunset point over Jaipur city lights.', image:'https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=400', info:'Sunset point over city' },
+            { id:6, name:'Jal Mahal', city:'Jaipur', lat:26.9531, lng:75.8462, type:'nature', fee:'Free', timing:'24H', crowd:'Moderate', rating:4.4, review:'Evening breeze with chai vendors nearby.', image:'https://images.unsplash.com/photo-1606298246186-9a7c89c2c5d3?w=400', info:'Water palace mid lake' },
+            { id:25, name:'Albert Hall Museum', city:'Jaipur', lat:26.9126, lng:75.8195, type:'heritage', fee:'₹150', timing:'9AM-5PM', crowd:'Moderate', rating:4.5, review:'Colorful pigeons and Indo-Saracenic vibe.', image:'https://images.unsplash.com/photo-1548013146-72479768bada?w=400', info:'Central museum with artifacts' },
+            { id:30, name:'Patrika Gate', city:'Jaipur', lat:26.8237, lng:75.8076, type:'heritage', fee:'Free', timing:'24H', crowd:'High', rating:4.7, review:'Rainbow arches perfect for sunrise photos.', image:'https://images.unsplash.com/photo-1548013146-72479768bada?w=401', info:'Iconic Instagram-friendly gate' },
+            { id:7, name:'Mehrangarh Fort', city:'Jodhpur', lat:26.2988, lng:73.0188, type:'heritage', fee:'₹200', timing:'9AM-5PM', crowd:'Moderate', rating:4.9, review:'Audio guide brings history alive.', image:'https://images.unsplash.com/photo-1624806992066-5ffcf7ca186b?w=400', info:'Blue city views from ramparts' },
+            { id:26, name:'Jaswant Thada', city:'Jodhpur', lat:26.2978, lng:73.0237, type:'heritage', fee:'₹30', timing:'9AM-5PM', crowd:'Low', rating:4.6, review:'Peaceful marble cenotaph beside a lake.', image:'https://images.unsplash.com/photo-1609252925148-0ffaf0d9a741?w=400', info:'Marble memorial & lake' },
+            { id:8, name:'Clock Tower Market', city:'Jodhpur', lat:26.2966, lng:73.0416, type:'support', fee:'Free', timing:'10AM-10PM', crowd:'High', rating:4.2, review:'Spice and snack paradise late evening.', image:'https://images.unsplash.com/photo-1600783243996-834a7e837831?w=400', info:'Sweets, spices & handicrafts' },
+            { id:31, name:'Umaid Bhawan Palace', city:'Jodhpur', lat:26.2978, lng:73.0169, type:'heritage', fee:'₹300', timing:'9AM-5PM', crowd:'Moderate', rating:4.7, review:'Blend of heritage hotel and museum.', image:'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=401', info:'Royal palace museum' },
+            { id:9, name:'City Palace Udaipur', city:'Udaipur', lat:24.5764, lng:73.6918, type:'heritage', fee:'₹300', timing:'9:30AM-5:30PM', crowd:'Moderate', rating:4.8, review:'Lake-facing balconies are dreamy.', image:'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=400', info:'Royal complex on lake' },
+            { id:10, name:'Lake Pichola', city:'Udaipur', lat:24.5732, lng:73.6807, type:'nature', fee:'₹400', timing:'9AM-7PM', crowd:'Low', rating:4.7, review:'Sunset boat cruise worth every rupee.', image:'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=400', info:'Boat rides & ghats' },
+            { id:11, name:'Saheliyon Ki Bari', city:'Udaipur', lat:24.5960, lng:73.6770, type:'nature', fee:'₹50', timing:'8AM-8PM', crowd:'Moderate', rating:4.4, review:'Fountains powered only by gravity engineering.', image:'https://images.unsplash.com/photo-1580476262797-7529540f57b7?w=400', info:'Garden with fountains' },
+            { id:27, name:'Bagore Ki Haveli', city:'Udaipur', lat:24.5770, lng:73.6824, type:'heritage', fee:'₹150', timing:'9AM-8PM', crowd:'High', rating:4.5, review:'Evening folk dance show is a must.', image:'https://images.unsplash.com/photo-1548013146-72479768bada?w=400', info:'Museum & folk show' },
+            { id:32, name:'Shilpgram', city:'Udaipur', lat:24.5670, lng:73.6500, type:'heritage', fee:'₹50', timing:'11AM-7PM', crowd:'Low', rating:4.4, review:'Craft village supporting rural artisans.', image:'https://images.unsplash.com/photo-1500534318185-91c7fa872864?w=401', info:'Handicrafts and folk shows' },
+            { id:12, name:'Jaisalmer Fort', city:'Jaisalmer', lat:26.9157, lng:70.9083, type:'heritage', fee:'₹100', timing:'6AM-6PM', crowd:'Moderate', rating:4.8, review:'Living fort with golden glow at dusk.', image:'https://images.unsplash.com/photo-1524499982521-1ffd58dd89ea?w=400', info:'Living golden fort' },
+            { id:13, name:'Sam Sand Dunes', city:'Jaisalmer', lat:26.8912, lng:70.5486, type:'nature', fee:'₹500', timing:'4PM-8PM', crowd:'Medium', rating:4.7, review:'Jeep safari + folk dinner combo recommended.', image:'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400', info:'Dunes & camel rides' },
+            { id:33, name:'Patwon ki Haveli', city:'Jaisalmer', lat:26.9167, lng:70.9131, type:'heritage', fee:'₹100', timing:'9AM-5PM', crowd:'Low', rating:4.6, review:'Intricate jharokhas and mirror work.', image:'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=401', info:'Cluster of ornate mansions' },
+            { id:14, name:'Brahma Temple', city:'Pushkar', lat:26.4897, lng:74.5540, type:'religious', fee:'Free', timing:'6AM-10PM', crowd:'High', rating:4.6, review:'Only Brahma temple in India, respect dress code.', image:'https://images.unsplash.com/photo-1600518464114-98e03e7f16d3?w=400', info:'Spiritual hub of Pushkar' },
+            { id:15, name:'Pushkar Lake', city:'Pushkar', lat:26.4897, lng:74.5511, type:'religious', fee:'Free', timing:'24H', crowd:'Moderate', rating:4.5, review:'Sunset arti reflections are serene.', image:'https://images.unsplash.com/photo-1562166436-5c6792c22949?w=400', info:'Ghats & evening arti' },
+            { id:16, name:'Ajmer Sharif Dargah', city:'Ajmer', lat:26.4571, lng:74.6274, type:'religious', fee:'Free', timing:'5AM-9PM', crowd:'High', rating:4.7, review:'Qawwali nights feel soulful.', image:'https://images.unsplash.com/photo-1580412059314-f74294348cf8?w=400', info:'Sufi shrine of Ajmer' },
+            { id:17, name:'Taragarh Fort', city:'Ajmer', lat:26.4618, lng:74.6261, type:'heritage', fee:'₹25', timing:'9AM-7PM', crowd:'Low', rating:4.3, review:'Panoramic views with gentle hikes.', image:'https://images.unsplash.com/photo-1465311530779-5241f5a29892?w=400', info:'Hill fort guarding Ajmer' },
+            { id:18, name:'Ranthambore National Park', city:'Sawai Madhopur', lat:26.0173, lng:76.5026, type:'nature', fee:'₹1500', timing:'6AM-6PM', crowd:'Medium', rating:4.8, review:'Zone 3 tiger sightings peak in winter.', image:'https://images.unsplash.com/photo-1500534318185-91c7fa872864?w=400', info:'Tiger reserve safaris' },
+            { id:19, name:'Chittorgarh Fort', city:'Chittorgarh', lat:24.8879, lng:74.6458, type:'heritage', fee:'₹50', timing:'9:45AM-5:30PM', crowd:'Low', rating:4.7, review:'Light & sound show adds drama.', image:'https://images.unsplash.com/photo-1549893079-842e2e66276a?w=400', info:'Largest fort complex' },
+            { id:20, name:'Mount Abu Sunset Point', city:'Mount Abu', lat:24.5927, lng:72.7081, type:'nature', fee:'Free', timing:'5AM-7PM', crowd:'Moderate', rating:4.6, review:'Evening mist with tea stalls.', image:'https://images.unsplash.com/photo-1477587458883-47145ed94245?w=400', info:'Hill station view deck' },
+            { id:21, name:'Dilwara Temples', city:'Mount Abu', lat:24.6131, lng:72.7089, type:'religious', fee:'Free', timing:'12PM-6PM', crowd:'Moderate', rating:4.9, review:'Intricate marble carvings unmatched.', image:'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=400', info:'Jain temples with carvings' },
+            { id:22, name:'Bikaner Karni Mata', city:'Bikaner', lat:27.9875, lng:73.3021, type:'religious', fee:'₹30', timing:'5AM-10PM', crowd:'High', rating:4.4, review:'Unique experience with sacred rats.', image:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=400', info:'Karni Mata temple' },
+            { id:28, name:'Junagarh Fort', city:'Bikaner', lat:28.0229, lng:73.3172, type:'heritage', fee:'₹100', timing:'10AM-5PM', crowd:'Moderate', rating:4.6, review:'Well-preserved interiors with guides.', image:'https://images.unsplash.com/photo-1500534318185-91c7fa872864?w=400', info:'Fort never conquered' },
+            { id:23, name:'Mandawa Havelis', city:'Mandawa', lat:28.0527, lng:75.1543, type:'heritage', fee:'₹100', timing:'9AM-6PM', crowd:'Low', rating:4.5, review:'Fresco walks perfect for photographers.', image:'https://images.unsplash.com/photo-1500534318185-91c7fa872864?w=400', info:'Shekhawati art mansions' },
+            { id:29, name:'Ranakpur Jain Temple', city:'Rajsamand', lat:25.1066, lng:73.4702, type:'religious', fee:'₹200', timing:'9AM-5PM', crowd:'Low', rating:4.8, review:'1,444 pillars with unique carvings.', image:'https://images.unsplash.com/photo-1489515217757-5fd1be406fef?w=400', info:'Architectural wonder' },
+            { id:24, name:'Kumbhalgarh Fort', city:'Rajsamand', lat:25.1472, lng:73.5830, type:'heritage', fee:'₹40', timing:'9AM-6PM', crowd:'Medium', rating:4.7, review:'Second-longest wall after Great Wall.', image:'https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=400', info:'Hill fort with 36 km wall' }
+        ];
+
+        const hospitals = [
+            { name:'SMS Hospital', city:'Jaipur', lat:26.9069, lng:75.7979, phone:'0141-2560291' },
+            { name:'Fortis Escorts', city:'Jaipur', lat:26.8514, lng:75.7629, phone:'0141-2547000' },
+            { name:'Manipal Hospital', city:'Jaipur', lat:26.8391, lng:75.7830, phone:'0141-5164000' },
+            { name:'AIIMS Jodhpur', city:'Jodhpur', lat:26.2710, lng:73.0415, phone:'0291-2831000' },
+            { name:'MDM Hospital', city:'Jodhpur', lat:26.2893, lng:73.0239, phone:'0291-2434691' },
+            { name:'MB Hospital', city:'Udaipur', lat:24.5869, lng:73.7048, phone:'0294-2561788' },
+            { name:'Pacific Medical College', city:'Udaipur', lat:24.6470, lng:73.7631, phone:'0294-3920000' },
+            { name:'Jaisalmer Govt Hospital', city:'Jaisalmer', lat:26.9196, lng:70.9162, phone:'02992-255344' },
+            { name:'Pushkar Govt Hospital', city:'Pushkar', lat:26.4875, lng:74.5595, phone:'0145-2772233' },
+            { name:'Ajmer Govt Hospital', city:'Ajmer', lat:26.4520, lng:74.6390, phone:'0145-2621345' },
+            { name:'Ranthambore Clinic', city:'Sawai Madhopur', lat:26.0176, lng:76.3560, phone:'07462-220999' },
+            { name:'Shrinath Hospital', city:'Bikaner', lat:28.0152, lng:73.3160, phone:'0151-2523339' }
+        ];
+
+        const supportPoints = [
+            { name:'Tourist Police Jaipur', lat:26.9170, lng:75.8040, type:'support', phone:'0141-2622301' },
+            { name:'Water Refill Booth Amer', lat:26.9880, lng:75.8518, type:'support', phone:'' },
+            { name:'Info Center Jaisalmer', lat:26.9150, lng:70.9105, type:'support', phone:'02992-252406' },
+            { name:'Tourist Police Udaipur', lat:24.5768, lng:73.6830, type:'support', phone:'0294-2411661' },
+            { name:'PHED Water Desk Pushkar', lat:26.4899, lng:74.5566, type:'support', phone:'0145-2772888' }
+        ];
+
+        const womenHelpPoints = [
+            { name:'Jaipur Pink Patrol', lat:26.9152, lng:75.8065, type:'women', phone:'1090', note:'Police escort & cab checks' },
+            { name:'Udaipur Women Help Desk', lat:24.5782, lng:73.6920, type:'women', phone:'0294-2422200', note:'24x7 tourist support' },
+            { name:'Jodhpur Nirbhaya Squad', lat:26.2999, lng:73.0201, type:'women', phone:'0291-2574999', note:'Safe rides & patrol' },
+            { name:'Pushkar Women Clinic', lat:26.4888, lng:74.5527, type:'women', phone:'0145-2771111', note:'Counsellors + first aid' }
+        ];
+
+        const languages = [
+            { code:'en', label:'English', flag:'🇬🇧' },
+            { code:'hi', label:'हिंदी', flag:'🇮🇳' },
+            { code:'mr', label:'मारवाड़ी', flag:'🏜️' },
+            { code:'gu', label:'ગુજરાતી', flag:'🇮🇳' },
+            { code:'fr', label:'Français', flag:'🇫🇷' },
+            { code:'de', label:'Deutsch', flag:'🇩🇪' },
+            { code:'es', label:'Español', flag:'🇪🇸' },
+            { code:'ja', label:'日本語', flag:'🇯🇵' },
+            { code:'zh', label:'中文', flag:'🇨🇳' },
+            { code:'ar', label:'العربية', flag:'🇸🇦' },
+            { code:'ru', label:'Русский', flag:'🇷🇺' },
+            { code:'ko', label:'한국어', flag:'🇰🇷' }
+        ];
+
+        const translations = {
+            en:{ tagline:'Smart travel, safer journeys', home:'Home', explore:'Explore', trips:'Trips', assist:'Help Desk', thanks:'Thanks', heroTitle:'Discover Rajasthan confidently', heroSubtitle:'Live maps, SOS, AI trip planning, rural tourism and multilingual experience crafted for smart cities.', startExploring:'Start exploring', askAI:'Ask AI', aiAssistant:'Your travel co-pilot', aiWelcome:'Namaste! I can plan trips, find safe routes, suggest food and connect you to emergency help. Ask me anything!', selectLanguage:'Choose language', decemberWeather:'December', travelerStoriesTitle:'Traveler love & reviews', globalVoices:'Voices from 42 countries', cityInsightTitle:'City climate snapshot', cityInsightHint:'Tap marker or select city to sync map & weather.', thanksHero:'Support Rajasthan keepers', thanksSub:'Donate to heritage restoration, artisans, rural tourism women groups and smart safety upgrades.', thanksWallTitle:'Wall of gratitude', thanksWallSub:'Messages from travelers supporting Rajasthan', sosLiveTracking:'Enable live tracking', languageHint:'Switch entire experience into your language instantly.', womenSafetyTitle:'Women safety command', womenSafetySub:'Solo-friendly journeys, pink patrol support and respectful homestays.', womenSafetyTips:'Smart safety playbook', womenItineraryTitle:'Pink-route itinerary', womenContactsTitle:'Rapid contacts', reviewsTag:'Voices', womenTag:'Safe heritages', viewWomenLayer:'View women layer', womenSafeStay:'Safe stays & commute', womenBadge1:'Pink patrol coverage', womenBadge1Desc:'Live women squad markers refresh every 10 minutes with contact chips.', womenBadge2:'Verified hosts', womenBadge2Desc:'Government-certified homestays with women-only dorms and SOS buttons.', womenBadge3:'Safe ride protocol', womenBadge3Desc:'Cab OTP verification & quick share feature built into the AI assistant.', womenFootnote:'Live women patrol markers appear as pink icons on the map for instant support.' },
+            hi:{ tagline:'स्मार्ट यात्रा, सुरक्षित सफर', home:'होम', explore:'खोजें', trips:'यात्राएं', assist:'सहायता', thanks:'धन्यवाद', heroTitle:'राजस्थान आत्मविश्वास से खोजें', heroSubtitle:'लाइव मैप, एसओएस, एआई ट्रिप प्लानिंग और बहुभाषी अनुभव।', startExploring:'खोजना शुरू करें', askAI:'AI से पूछें', aiAssistant:'आपका यात्रा सहायक', aiWelcome:'नमस्ते! मैं यात्रा योजना, सुरक्षा मार्ग और भोजन सुझावों में आपकी मदद कर सकता हूँ।', selectLanguage:'भाषा चुनें', decemberWeather:'दिसंबर', travelerStoriesTitle:'यात्रियों का प्यार और समीक्षा', globalVoices:'४२ देशों की आवाज़ें', cityInsightTitle:'शहर मौसम झलक', cityInsightHint:'शहर चुनें या मार्कर दबाएँ और मौसम-मानचित्र मिलाएँ।', thanksHero:'राजस्थान रक्षकों का साथ दें', thanksSub:'विरासत, कारीगर व सुरक्षा उन्नयन के लिए योगदान दें।', thanksWallTitle:'कृतज्ञता दीवार', thanksWallSub:'राजस्थान का साथ देने वाले यात्रियों के संदेश', sosLiveTracking:'लाइव ट्रैकिंग चालू करें', languageHint:'पूरी ऐप को अपनी भाषा में तुरंत बदलें।', womenSafetyTitle:'महिला सुरक्षा कमांड', womenSafetySub:'एकल यात्राएं, पिंक पेट्रोल सहायता और सम्मानित होमस्टे।', womenSafetyTips:'स्मार्ट सुरक्षा गाइड', womenItineraryTitle:'पिंक रूट कार्यक्रम', womenContactsTitle:'त्वरित संपर्क', reviewsTag:'यूज़र आवाज़', womenTag:'सुरक्षित धरोहर', viewWomenLayer:'महिला लेयर देखें', womenSafeStay:'सुरक्षित ठहराव व सफर', womenBadge1:'पिंक पेट्रोल कवरेज', womenBadge1Desc:'प्रत्येक 10 मिनट में लाइव महिला स्क्वाड मार्कर ताज़ा होते हैं।', womenBadge2:'प्रमाणित होस्ट', womenBadge2Desc:'सरकारी प्रमाणित होमस्टे जिनमें महिला डॉरम व SOS बटन हैं।', womenBadge3:'सुरक्षित सवारी प्रोटोकॉल', womenBadge3Desc:'कैब OTP व त्वरित लोकेशन शेयरिंग AI सहायक में शामिल।', womenFootnote:'महिला पेट्रोल मार्कर नक्शे पर गुलाबी आइकन के रूप में दिखाई देते हैं।' },
+            mr:{ tagline:'बुद्धीमान सफर, सुरक्षित वाट', home:'घरे', explore:'घुम्यो', trips:'यात्रा', assist:'मदद', thanks:'आभार', heroTitle:'हिम्मत सू राजस्थान घुम्यो', heroSubtitle:'लाइव्ह नक्शा, एसओएस अर AI ट्रिप प्लानिंग।', startExploring:'शुरू करो', askAI:'AI ने पुछो', aiAssistant:'थारो साथी', aiWelcome:'राम राम! सफर अर सुरक्षा मदद लेलो.', selectLanguage:'भाषा चुनो', decemberWeather:'दिसंबर', travelerStoriesTitle:'पर्यटक प्रेम अर समीक्षा', globalVoices:'४२ देशां री वाणी', cityInsightTitle:'शहर मौसम झलक', cityInsightHint:'मार्कर दबावो वा शहर चुनो अर मौसम-मॅप जोडो.', thanksHero:'राजस्थान रक्षक ने धन्यवाद', thanksSub:'विरासत, कलाकार अर सुरक्षा सुधार मं मद्दो.', thanksWallTitle:'आभार भित्त', thanksWallSub:'मेहमान मां रो संदेश', sosLiveTracking:'लाइव ट्रैकिंग चालू करो', languageHint:'पूरी साइट ने थारी भाषा मां बदलो.', womenSafetyTitle:'महिला सुरक्खा कमांड', womenSafetySub:'एकल यात्रां, पिंक पेट्रोल अर आदरयुक्त रहवास।', womenSafetyTips:'सुरक्खा उपाय', womenItineraryTitle:'पिंक रूट कार्यक्रम', womenContactsTitle:'जल्दी संपर्क', reviewsTag:'आवाज़ा', womenTag:'सुरक्षित धरोहर', viewWomenLayer:'महिला लेयर देखो', womenSafeStay:'सुरक्षित ठहराव अर सफर', womenBadge1:'पिंक पेट्रोल कवरेज', womenBadge1Desc:'हर 10 मिनिट मां लाइव महिला स्क्वॉड मार्कर अपडेट होवे।', womenBadge2:'पक्के होस्ट', womenBadge2Desc:'सरकारी मंजूर होमस्टे जिंसम महिला डॉर्म अर SOS बटन है।', womenBadge3:'सुरक्षित सफर नियम', womenBadge3Desc:'कैब OTP पडताल अर फटाफट लोकेशन शेयर AI सहायक सू.', womenFootnote:'महिला पेट्रोल के गुलाबी आयकन नक्शे पर झलकै है।' }
+        };
+
+        const trips = {
+            1:{ title:'Jaipur Express', days:[{ title:'Pink city blitz', activities:[{ time:'7:00 AM', activity:'Sunrise at Nahargarh', lat:26.9372, lng:75.8152 },{ time:'9:30 AM', activity:'Amer Fort & light show', lat:26.9855, lng:75.8513 },{ time:'1:30 PM', activity:'City Palace & Jantar Mantar', lat:26.9258, lng:75.8237 },{ time:'5:00 PM', activity:'Hawa Mahal & Bapu Bazaar', lat:26.9239, lng:75.8267 },{ time:'8:00 PM', activity:'Chokhi Dhani dinner', lat:26.7752, lng:75.8370 }]}] },
+            2:{ title:'Weekend Udaipur Love', days:[{ title:'Lakes & palaces', activities:[{ time:'9:00 AM', activity:'City Palace tour', lat:24.5764, lng:73.6918 },{ time:'2:00 PM', activity:'Saheliyon Ki Bari garden walk', lat:24.5960, lng:73.6770 },{ time:'5:30 PM', activity:'Boat cruise Lake Pichola', lat:24.5732, lng:73.6807 }]},{ title:'Rural charm', activities:[{ time:'9:00 AM', activity:'Shilpgram craft village', lat:24.5670, lng:73.6500 },{ time:'2:00 PM', activity:'Monsoon Palace sunset', lat:24.6177, lng:73.6575 },{ time:'8:00 PM', activity:'Bagore Ki Haveli folk show', lat:24.5770, lng:73.6824 }]}] },
+            3:{ title:'Golden triangle mini', days:[{ title:'Jaipur Immersion', activities:[{ time:'10:00 AM', activity:'Amer & City Palace', lat:26.9258, lng:75.8237 },{ time:'5:00 PM', activity:'Shopping at Johari Bazaar', lat:26.9189, lng:75.8203 }]},{ title:'Pushkar Spiritual', activities:[{ time:'8:00 AM', activity:'Drive to Pushkar', lat:26.4897, lng:74.5540 },{ time:'11:00 AM', activity:'Brahma Temple Darshan', lat:26.4897, lng:74.5540 },{ time:'5:00 PM', activity:'Pushkar Lake evening arti', lat:26.4897, lng:74.5511 }]},{ title:'Ajmer & return', activities:[{ time:'9:00 AM', activity:'Ajmer Sharif', lat:26.4571, lng:74.6274 },{ time:'1:00 PM', activity:'Return to Jaipur', lat:26.9124, lng:75.7873 }]}] },
+            5:{ title:'Royal + Desert', days:[{ title:'Jaipur', activities:[{ time:'9:00 AM', activity:'Amer, Hawa Mahal, City Palace', lat:26.9258, lng:75.8237 }]},{ title:'Jaipur to Jodhpur', activities:[{ time:'7:00 AM', activity:'Road trip', lat:26.2988, lng:73.0188 },{ time:'4:00 PM', activity:'Mehrangarh Fort sunset', lat:26.2988, lng:73.0188 }]},{ title:'Blue City + Village', activities:[{ time:'9:00 AM', activity:'Clock tower & Sadar bazaar', lat:26.2966, lng:73.0416 },{ time:'3:00 PM', activity:'Bishnoi village eco tour', lat:26.2134, lng:73.0479 }]},{ title:'Jaisalmer', activities:[{ time:'10:00 AM', activity:'Golden Fort walk', lat:26.9157, lng:70.9083 },{ time:'4:00 PM', activity:'Sam dunes jeep + dinner', lat:26.8912, lng:70.5486 }]},{ title:'Return', activities:[{ time:'8:00 AM', activity:'Sunrise on dunes', lat:26.8912, lng:70.5486 },{ time:'12:00 PM', activity:'Depart for Jaipur/Jodhpur airport', lat:26.2988, lng:73.0188 }]}] },
+            7:{ title:'Grand circuit', days:[{ title:'Jaipur', activities:[{ time:'5:30 PM', activity:'Amber sound & light show', lat:26.9855, lng:75.8513 }]},{ title:'Jaipur to Udaipur', activities:[{ time:'7:00 AM', activity:'Chittorgarh stopover', lat:24.8879, lng:74.6458 }]},{ title:'Udaipur', activities:[{ time:'10:00 AM', activity:'City Palace & Lake side lunch', lat:24.5764, lng:73.6918 },{ time:'6:00 PM', activity:'Bagore Haveli performance', lat:24.5770, lng:73.6824 }]},{ title:'Kumbhalgarh & Ranakpur', activities:[{ time:'9:00 AM', activity:'Kumbhalgarh wall walk', lat:25.1472, lng:73.5830 },{ time:'1:00 PM', activity:'Ranakpur Jain temples', lat:25.1066, lng:73.4702 }]},{ title:'Jodhpur', activities:[{ time:'10:00 AM', activity:'Mehrangarh & Jaswant Thada', lat:26.2988, lng:73.0188 }]},{ title:'Jodhpur to Jaisalmer', activities:[{ time:'8:00 AM', activity:'Road trip via Pokaran', lat:26.9160, lng:71.3576 },{ time:'5:00 PM', activity:'Jaisalmer fort stay', lat:26.9157, lng:70.9083 }]},{ title:'Desert finale', activities:[{ time:'6:00 AM', activity:'Paramotor ride', lat:26.9, lng:70.54 },{ time:'11:00 AM', activity:'Depart', lat:26.9157, lng:70.9083 }]}] },
+            10:{ title:'Innovation trail + Rural immersions', days:[{ title:'Jaipur smart city intro', activities:[{ time:'9:00 AM', activity:'Startup hub & Albert Hall', lat:26.9124, lng:75.8130 }]},{ title:'Jaipur to Shekhawati', activities:[{ time:'10:00 AM', activity:'Mandawa fresco walk', lat:28.0527, lng:75.1543 }]},{ title:'Bikaner heritage', activities:[{ time:'9:00 AM', activity:'Junagarh Fort & Karni Mata', lat:27.9875, lng:73.3021 }]},{ title:'Desert sustainability', activities:[{ time:'8:00 AM', activity:'Khichan bird village', lat:27.1667, lng:73.4833 }]},{ title:'Jaisalmer innovation', activities:[{ time:'10:00 AM', activity:'Solar park visit', lat:26.8424, lng:70.8810 }]},{ title:'Desert adventure', activities:[{ time:'4:00 PM', activity:'Sam dunes glamping', lat:26.8912, lng:70.5486 }]},{ title:'Rural tourism push', activities:[{ time:'10:00 AM', activity:'Barmer craft cluster', lat:25.7510, lng:71.3920 }]},{ title:'Jodhpur smart city', activities:[{ time:'9:00 AM', activity:'Smart traffic control room', lat:26.2720, lng:73.0367 }]},{ title:'Udaipur lakes + PHED', activities:[{ time:'11:00 AM', activity:'Doodh Talai water monitor', lat:24.5705, lng:73.6885 }]},{ title:'Return + Thanks', activities:[{ time:'9:00 AM', activity:'Donate at heritage fund', lat:26.9124, lng:75.7873 }]}] }
+        };
+
+        const featuredReviews = [
+            { name:'Emily Carter', origin:'UK', city:'Jaipur', quote:'“AI chat handled my 3-day fort plan perfectly. SOS card felt reassuring.”', image:'https://images.unsplash.com/photo-1544723795-3fb6469f5b39?w=300' },
+            { name:'Rahul & Neha', origin:'India', city:'Udaipur', quote:'“Boat rides, folk shows and rural stays curated in minutes.”', image:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300' },
+            { name:'Sofia Martins', origin:'Portugal', city:'Jaisalmer', quote:'“Live location sharing helped when we drove into the dunes.”', image:'https://images.unsplash.com/photo-1549068106-b024baf5062d?w=300' },
+            { name:'Kenji Tanaka', origin:'Japan', city:'Pushkar', quote:'“Loved the multilingual support & ritual etiquette tips.”', image:'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300' }
+        ];
+
+        const gratitudeNotes = [
+            { name:'Li Wei', amount:'₹500', message:'“Thank you for guiding us safely around the blue city!”' },
+            { name:'Sara & Ben', amount:'₹250', message:'“Donating for more women-led rural tours.”' },
+            { name:'Arjun', amount:'₹1000', message:'“Heritage upkeep matters. Keep innovating.”' },
+            { name:'Fatima', amount:'₹150', message:'“SOS dashboard saved our friend during fever.”' },
+            { name:'Luca', amount:'₹50', message:'“Water booths map was super helpful in the desert.”' }
+        ];
+
+        const womenSafetyTips = [
+            'Share live location via SOS widget before boarding cabs',
+            'Prefer pink autos / verified cabs after 8pm',
+            'Use women-only coach at Jaipur Metro after 9pm',
+            'Keep soft copy of ID + embassy contact saved',
+            'Request AI chat for lady guide list anytime'
+        ];
+
+        const womenSafetyPlan = [
+            { time:'Morning', plan:'Sunrise Amer Fort + women guide (City Palace counter)' },
+            { time:'Midday', plan:'Hands-on block printing workshop at Anokhi Museum' },
+            { time:'Noon', plan:'Lunch at SHG-run café near Hawa Mahal' },
+            { time:'Evening', plan:'Pink Patrol escorted bazaar walk' },
+            { time:'Night', plan:'Cab with verified OTP drop (share from app)' }
+        ];
+        const womenSafeStays = [
+            'Zostel Jaipur (women pod) • 600m from Pink Patrol HQ',
+            'MI Road SHG homestay • SOS button + CCTV',
+            'Udaipur Boheda Palace women suite • 24x7 desk',
+            'Jodhpur Desert Bloom hostel • women-only dorm',
+            'Pushkar Ghoomar stay • run by women collective'
+        ];
+
+        const womenContactList = [
+            '1090 – Rajasthan women helpline',
+            '181 – One-stop crisis center',
+            'Pink Patrol WhatsApp: +91-70738 70738',
+            'Udaipur safe stay desk: 0294-2722222',
+            'Night cab verification: 0141-5100100'
+        ];
+
+        const footfallData = [
+            { place:'Amer Fort', city:'Jaipur', type:'heritage', status:'High', time:'10AM-1PM', tip:'Book sunrise slots for calmer experience.' },
+            { place:'Hawa Mahal', city:'Jaipur', type:'heritage', status:'Medium', time:'9AM-11AM', tip:'Visit before 9am to avoid selfie rush.' },
+            { place:'City Palace Jaipur', city:'Jaipur', type:'heritage', status:'High', time:'11AM-2PM', tip:'Arrive by 9:30am to access royal courtyard calmly.' },
+            { place:'Amber stepwell Panna Meena', city:'Jaipur', type:'heritage', status:'Low', time:'7AM-10AM', tip:'Ideal for photos before tourist buses arrive.' },
+            { place:'Jawahar Circle Musical Fountain', city:'Jaipur', type:'nature', status:'Medium', time:'6PM-8PM', tip:'Reach 15 mins early for musical fountain seats.' },
+            { place:'Patrika Gate', city:'Jaipur', type:'heritage', status:'High', time:'6AM-8AM', tip:'Best photos before tourist buses arrive at 8am.' },
+            { place:'Mehrangarh Fort', city:'Jodhpur', type:'heritage', status:'Medium', time:'11AM-3PM', tip:'Opt for audio guide to skip long queues.' },
+            { place:'Clock Tower bazaar', city:'Jodhpur', type:'heritage', status:'High', time:'6PM-9PM', tip:'Pink patrol desk available at main gate.' },
+            { place:'Umaid Bhawan lawns', city:'Jodhpur', type:'heritage', status:'Low', time:'2PM-5PM', tip:'Museum wing less crowded on weekdays.' },
+            { place:'City Palace Udaipur', city:'Udaipur', type:'heritage', status:'High', time:'12PM-4PM', tip:'Buy combo ticket online + arrive by 9:30am.' },
+            { place:'Lake Pichola ghats', city:'Udaipur', type:'nature', status:'Medium', time:'5PM-7PM', tip:'Carry shawl for cool lake breeze, boats every 20min.' },
+            { place:'Saheliyon ki Bari', city:'Udaipur', type:'nature', status:'Low', time:'8AM-11AM', tip:'Fountains look best before noon.' },
+            { place:'Bagore Ki Haveli show', city:'Udaipur', type:'heritage', status:'High', time:'7PM-8PM', tip:'Collect tickets by 5pm to ensure front row.' },
+            { place:'Ranthambore Safaris', city:'Sawai Madhopur', type:'desert', status:'Low', time:'6AM-9AM', tip:'Winter safaris limited to 20 jeeps per slot.' },
+            { place:'Pushkar Lake', city:'Pushkar', type:'spiritual', status:'Medium', time:'4PM-7PM', tip:'Carry socks, ghats can be slippery after arti.' },
+            { place:'Brahma Temple lanes', city:'Pushkar', type:'spiritual', status:'High', time:'10AM-12PM', tip:'Use cloak room for bags, women-only queue at right.' },
+            { place:'Sam Sand Dunes', city:'Jaisalmer', type:'desert', status:'High', time:'5PM-8PM', tip:'Reserve jeep rides in advance to secure sunset slot.' },
+            { place:'Jaisalmer Fort market', city:'Jaisalmer', type:'heritage', status:'Medium', time:'3PM-6PM', tip:'Less crowd at rooftop cafes before sunset rush.' },
+            { place:'Gadisar Lake', city:'Jaisalmer', type:'nature', status:'Low', time:'6AM-8AM', tip:'Sunrise birding sessions are calm and photogenic.' },
+            { place:'Ajmer Sharif Dargah', city:'Ajmer', type:'spiritual', status:'High', time:'6PM-8PM', tip:'Women counter near Gate 2 has shorter line.' },
+            { place:'Taragarh Fort trail', city:'Ajmer', type:'heritage', status:'Low', time:'7AM-10AM', tip:'Carry flashlight for underground passages.' },
+            { place:'Chittorgarh Fort', city:'Chittorgarh', type:'heritage', status:'Low', time:'2PM-5PM', tip:'Carry water, internal shuttles every 15 min.' },
+            { place:'Ranakpur Jain Temple', city:'Rajsamand', type:'spiritual', status:'Medium', time:'11AM-1PM', tip:'Midday prayers attract devotees—arrive early.' },
+            { place:'Mount Abu Sunset Point', city:'Mount Abu', type:'nature', status:'High', time:'4PM-7PM', tip:'Reach by 4pm to secure railing view.' },
+            { place:'Dilwara Temples', city:'Mount Abu', type:'spiritual', status:'Medium', time:'12PM-2PM', tip:'Phones not allowed—use lockers near gate.' },
+            { place:'Junagarh Fort', city:'Bikaner', type:'heritage', status:'Medium', time:'1PM-4PM', tip:'Guided tours start every 30 minutes.' },
+            { place:'Karni Mata Temple', city:'Bikaner', type:'spiritual', status:'High', time:'11AM-2PM', tip:'Carry socks—marble floor can get warm.' },
+            { place:'Mandawa Fresco trail', city:'Mandawa', type:'heritage', status:'Low', time:'8AM-11AM', tip:'Hire local guide for insider stories.' }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initWeather();
+            initMap();
+            populateLanguages();
+            populateSOSHospitals();
+            showTrip(1, document.querySelector('.trip-btn'));
+            populateNearestInfo();
+            populateTravelerReviews();
+            populateThanksWall();
+            updateCityInsight('Jaipur');
+            populateWomenSafety();
+            populateFootfall();
+            showSection('home');
+        });
+
+        function initWeather(){
+            const select = document.getElementById('weatherCity');
+            select.innerHTML = '';
+            Object.keys(weatherByCity).forEach(city => {
+                const option = document.createElement('option');
+                option.value = city; option.textContent = city;
+                select.appendChild(option);
+            });
+            updateWeatherPanel();
+        }
+
+        function updateWeatherPanel(){
+            const select = document.getElementById('weatherCity');
+            const city = select.value || 'Jaipur';
+            const data = weatherByCity[city] || weatherByCity['Jaipur'];
+            document.getElementById('weatherDay').textContent = data.day + '°C';
+            document.getElementById('weatherNight').textContent = data.night + '°C';
+            document.getElementById('weatherRain').textContent = data.rain + '%';
+            document.getElementById('headerTemp').textContent = data.day + '°C';
+            const tips = document.getElementById('weatherTips');
+            tips.innerHTML = data.tips.map(t => `<li>${t}</li>`).join('');
+            updateCityInsight(city);
+        }
+
+        function initMap(){
+            map = L.map('exploreMap').setView([26.9124, 75.7873], 7);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap' }).addTo(map);
+            addMarkers();
+            if(navigator.geolocation){
+                navigator.geolocation.getCurrentPosition(pos => {
+                    userLocation = { lat:pos.coords.latitude, lng:pos.coords.longitude };
+                    userMarker = L.circleMarker(userLocation, { radius:8, color:'#1a73e8', fillColor:'#1a73e8', fillOpacity:0.9 }).addTo(map).bindPopup('You are here');
+                    updateLiveLocationUI('📍 Location locked');
+                }, () => updateLiveLocationUI('📍 Using Jaipur as default'));
+            }
+        }
+
+        function addMarkers(){
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+            const iconMap = { heritage:'#e91e63', nature:'#22c55e', religious:'#f59e0b', hospital:'#dc2626', support:'#3b82f6', women:'#ec4899' };
+            const dataSets = [ ...places, ...hospitals.map(h => ({ ...h, type:'hospital' })), ...supportPoints, ...womenHelpPoints ];
+            dataSets.forEach(p => {
+                const icon = L.divIcon({ className:'custom-marker', html:`<div style="background:${iconMap[p.type]};width:34px;height:34px;border-radius:50%;color:white;font-size:16px;display:flex;align-items:center;justify-content:center;border:3px solid white;box-shadow:0 4px 12px rgba(0,0,0,0.2);">${getTypeEmoji(p.type)}</div>` });
+                const marker = L.marker([p.lat, p.lng], { icon }).addTo(map);
+                marker.placeType = p.type;
+                marker.placeData = p;
+                marker.bindPopup(createPopupContent(p));
+                marker.on('click', () => handlePlaceFocus(p));
+                markers.push(marker);
+            });
+            updateMapStatus();
+        }
+
+        function createPopupContent(p){
+            if(p.type === 'hospital'){
+                return `<div class="p-2"><h3 class="text-sm font-semibold text-red-600">${p.name}</h3><p>${p.city} • 24/7</p><p>📞 ${p.phone}</p><a class="text-pink-600" target="_blank" href="https://maps.google.com/?daddr=${p.lat},${p.lng}">Google Maps</a> • <a class="text-blue-600" target="_blank" href="https://www.mappls.com/${p.lat},${p.lng}">Mappls</a></div>`;
+            }
+            if(p.type === 'support'){
+                return `<div class="p-2"><h3 class="text-sm font-semibold text-blue-600">${p.name}</h3><p>${p.phone ? '📞 '+p.phone : 'Info desk & water refill'}</p><a class="text-pink-600" target="_blank" href="https://maps.google.com/?daddr=${p.lat},${p.lng}">Get Directions</a></div>`;
+            }
+            if(p.type === 'women'){
+                return `<div class="p-2"><h3 class="text-sm font-semibold text-pink-600">${p.name}</h3><p>${p.note || 'Women-led help desk'}</p><p>📞 ${p.phone}</p><a class="text-pink-600" target="_blank" href="https://maps.google.com/?daddr=${p.lat},${p.lng}">Google Maps</a> • <a class="text-blue-600" target="_blank" href="https://www.mappls.com/${p.lat},${p.lng}">Mappls</a></div>`;
+            }
+            return `<div class="p-2" style="min-width:230px"><img src="${p.image || 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=400'}" style="width:100%;height:120px;object-fit:cover;border-radius:12px;margin-bottom:6px"><h3 class="text-sm font-semibold text-pink-600">${p.name}</h3><p class="text-[12px] text-gray-600">${p.city} • ⭐ ${p.rating || '4.5'} • ${p.crowd || 'Moderate'} crowd</p><p class="text-[12px] mb-1">${p.info || ''}</p><p class="text-[11px] text-gray-500">⏰ ${p.timing || '10AM-6PM'} • 💰 ${p.fee || 'Free'}</p>${p.review ? `<p class="text-[11px] italic text-gray-600">“${p.review}”</p>` : ''}<div class="mt-2 flex gap-2 text-xs"><a class="flex-1 bg-pink-500 text-white rounded-xl px-2 py-1 text-center" href="https://maps.google.com/?daddr=${p.lat},${p.lng}" target="_blank">Google Maps</a><a class="flex-1 bg-blue-500 text-white rounded-xl px-2 py-1 text-center" href="https://www.mappls.com/${p.lat},${p.lng}" target="_blank">Mappls</a></div></div>`;
+        }
+
+        function handlePlaceFocus(place){
+            updateCityInsight(place.city);
+            map.setView([place.lat, place.lng], place.type === 'nature' ? 11 : 13);
+        }
+
+        function getTypeEmoji(type){
+            return { heritage:'🏰', nature:'🌿', religious:'🛕', hospital:'🏥', support:'🛟', women:'👩‍🦰' }[type] || '📍';
+        }
+
+        function filterMarkers(type, button){
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-pink-500','text-white');
+                btn.classList.add('bg-white','text-gray-700');
+            });
+            if(button){
+                button.classList.add('bg-pink-500','text-white');
+                button.classList.remove('bg-white','text-gray-700');
+            }
+            markers.forEach(m => {
+                if(type === 'all' || m.placeType === type){ m.addTo(map); }
+                else{ map.removeLayer(m); }
+            });
+            updateMapStatus();
+        }
+
+        function filterBySearch(){
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            markers.forEach(m => {
+                const name = (m.placeData.name || '').toLowerCase();
+                const city = (m.placeData.city || '').toLowerCase();
+                if(!query || name.includes(query) || city.includes(query)){ m.addTo(map); }
+                else map.removeLayer(m);
+            });
+            updateMapStatus();
+        }
+
+        function updateMapStatus(){
+            const visible = markers.filter(m => map.hasLayer(m)).length;
+            document.getElementById('mapStatus').textContent = `${visible} spots visible • tap any marker to get reviews, weather & navigation.`;
+        }
+
+        function centerOnUser(){
+            map.setView([userLocation.lat, userLocation.lng], 13);
+            if(userMarker) userMarker.openPopup();
+        }
+
+        function populateSOSHospitals(){
+            const container = document.getElementById('sosHospitalList');
+            const withDistance = hospitals.map(h => ({ ...h, dist: getDistance(userLocation.lat, userLocation.lng, h.lat, h.lng) }));
+            withDistance.sort((a,b)=>a.dist-b.dist);
+            container.innerHTML = withDistance.slice(0,4).map(h => `
+                <div class="bg-white rounded-2xl p-3 flex items-center justify-between">
+                    <div>
+                        <p class="font-semibold">${h.name}</p>
+                        <p class="text-xs text-gray-500">${h.city} • ${h.dist.toFixed(1)} km</p>
+                        <p class="text-xs text-gray-500">📞 ${h.phone}</p>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <a href="tel:${h.phone}" class="bg-green-500 text-white rounded-xl px-3 py-1 text-xs">Call</a>
+                        <a target="_blank" href="https://maps.google.com/?saddr=${userLocation.lat},${userLocation.lng}&daddr=${h.lat},${h.lng}" class="bg-pink-500 text-white rounded-xl px-3 py-1 text-xs">Go</a>
+                    </div>
+                </div>`).join('');
+        }
+
+        function getDistance(lat1, lon1, lat2, lon2){
+            const R = 6371;
+            const dLat = (lat2-lat1)*Math.PI/180;
+            const dLon = (lon2-lon1)*Math.PI/180;
+            const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        }
+
+        function openSOS(){
+            document.getElementById('sosModal').classList.remove('hidden');
+            document.getElementById('sosModal').classList.add('visible');
+        }
+        function closeSOS(){
+            document.getElementById('sosModal').classList.add('hidden');
+            document.getElementById('sosModal').classList.remove('visible');
+        }
+        function selectEmergency(btn, type){
+            document.querySelectorAll('.emergency-type').forEach(b => b.classList.remove('border-pink-500','bg-pink-50'));
+            btn.classList.add('border-pink-500','bg-pink-50');
+        }
+        function shareEmergencyLocation(){
+            const msg = `🚨 Need help! My location https://maps.google.com/?q=${userLocation.lat},${userLocation.lng}`;
+            if(navigator.share) navigator.share({ title:'Emergency', text:msg });
+            else navigator.clipboard.writeText(msg).then(()=>alert('Location copied to clipboard'));
+        }
+
+        function toggleLiveTracking(){
+            if(!navigator.geolocation){
+                alert('Location not supported on this device');
+                return;
+            }
+            if(liveTrackingWatchId){
+                navigator.geolocation.clearWatch(liveTrackingWatchId);
+                liveTrackingWatchId = null;
+                document.getElementById('liveTrackingStatus').textContent = 'Tracking paused. Tap again to resume.';
+                document.querySelector('#liveTrackingBtn span').textContent = translations[currentLang]?.sosLiveTracking || translations.en.sosLiveTracking;
+                return;
+            }
+            document.getElementById('liveTrackingStatus').textContent = 'Locking live position...';
+            liveTrackingWatchId = navigator.geolocation.watchPosition(pos => {
+                userLocation = { lat:pos.coords.latitude, lng:pos.coords.longitude };
+                if(userMarker){
+                    userMarker.setLatLng(userLocation);
+                } else {
+                    userMarker = L.circleMarker(userLocation, { radius:8, color:'#1a73e8', fillColor:'#1a73e8', fillOpacity:0.9 }).addTo(map).bindPopup('You are here');
+                }
+                updateLiveLocationUI('📍 Live tracking ON');
+            }, err => {
+                document.getElementById('liveTrackingStatus').textContent = 'Unable to fetch live location.';
+            }, { enableHighAccuracy:true, maximumAge:5000, timeout:15000 });
+            document.getElementById('liveTrackingStatus').textContent = 'Tracking started. Updating every few seconds.';
+            document.querySelector('#liveTrackingBtn span').textContent = 'Stop tracking';
+        }
+
+        function updateLiveLocationUI(text){
+            document.getElementById('userLocationText').textContent = text;
+            populateSOSHospitals();
+            populateNearestInfo();
+        }
+
+        function populateNearestInfo(){
+            const sorted = hospitals.map(h => ({ ...h, dist:getDistance(userLocation.lat, userLocation.lng, h.lat, h.lng) })).sort((a,b)=>a.dist-b.dist).slice(0,2);
+            document.getElementById('nearestInfo').innerHTML = sorted.map(h => `${h.name} (${h.dist.toFixed(1)} km) • <a class="text-pink-500" target="_blank" href="https://maps.google.com/?daddr=${h.lat},${h.lng}">Directions</a>`).join('<br>');
+        }
+
+        function toggleAIChat(){
+            const modal = document.getElementById('aiChatModal');
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('visible');
+        }
+        function askAI(text){
+            document.getElementById('aiInput').value = text;
+            sendAIMessage();
+        }
+        function sendAIMessage(){
+            const input = document.getElementById('aiInput');
+            const msg = input.value.trim();
+            if(!msg) return;
+            appendChat('user', msg);
+            input.value='';
+            if(aiTyping) clearTimeout(aiTyping);
+            const container = document.createElement('div');
+            container.id = 'typing';
+            container.className = 'flex gap-3';
+            container.innerHTML = `<div class="w-8 h-8 rounded-full bg-gradient-to-r from-pink-500 to-red-500 flex items-center justify-center text-white"><i class="fas fa-robot text-xs"></i></div><div class="bg-white rounded-2xl rounded-tl-none p-3 shadow"><div class="typing-indicator"><span></span><span></span><span></span></div></div>`;
+            document.getElementById('chatMessages').appendChild(container);
+            document.getElementById('chatMessages').scrollTop = chatMessages.scrollHeight;
+            aiTyping = setTimeout(()=>{
+                container.remove();
+                appendChat('bot', generateAIResponse(msg));
+            }, 1200);
+        }
+        function appendChat(role, text){
+            const wrap = document.createElement('div');
+            wrap.className = 'flex gap-3 mb-2 ' + (role==='user' ? 'justify-end' : '');
+            wrap.innerHTML = role==='user'
+                ? `<div class="bg-pink-500 text-white rounded-2xl rounded-tr-none p-3 max-w-[80%] text-sm">${text}</div>`
+                : `<div class="w-8 h-8 rounded-full bg-gradient-to-r from-pink-500 to-red-500 text-white flex items-center justify-center"><i class="fas fa-robot text-xs"></i></div><div class="bg-white rounded-2xl rounded-tl-none p-3 shadow text-sm max-w-[80%]">${text}</div>`;
+            document.getElementById('chatMessages').appendChild(wrap);
+            document.getElementById('chatMessages').scrollTop = chatMessages.scrollHeight;
+        }
+        function generateAIResponse(msg){
+            const m = msg.toLowerCase();
+            const matchedCity = Object.keys(weatherByCity).find(city => m.includes(city.toLowerCase()));
+            if(matchedCity){
+                const w = weatherByCity[matchedCity];
+                const picks = places.filter(p => p.city === matchedCity).slice(0,3).map(p => p.name).join(', ') || 'Local markets';
+                return `${matchedCity} in December averages ${w.day}°C day / ${w.night}°C night with ${w.rain}% rain chance. Essentials: ${w.tips.join(', ')}. Must visit: ${picks}.`;
+            }
+            if(m.includes('women') || m.includes('female') || m.includes('solo')){
+                return 'For women-first travel: stay near MI Road / C-Scheme with pink patrol hotline 1090, book lady guides via RTDC, use share cab OTP and enable live tracking in SOS. Suggested day: Amer sunrise, lunch at SHG café, evening at Jawahar Circle, night market with Pink Patrol escort. Need more? Ask for detailed safe itinerary.';
+            }
+            if(m.includes('nearest hospital') || (m.includes('hospital') && m.includes('near'))){
+                const nearest = hospitals.map(h => ({ ...h, dist:getDistance(userLocation.lat, userLocation.lng, h.lat, h.lng) })).sort((a,b)=>a.dist-b.dist)[0];
+                return `Nearest hospital is <b>${nearest.name}</b> (${nearest.dist.toFixed(1)} km). Call ${nearest.phone} or open <a href="https://maps.google.com/?daddr=${nearest.lat},${nearest.lng}" target="_blank">Google Maps</a>.`;
+            }
+            if(m.includes('weather') || m.includes('temperature')){
+                const city = document.getElementById('weatherCity').value || 'Jaipur';
+                const w = weatherByCity[city];
+                return `${city} averages ${w.day}°C day / ${w.night}°C night with ${w.rain}% rain chance. Tips: ${w.tips.join(', ')}.`;
+            }
+            if(m.includes('lost') || m.includes('where am i')){
+                return 'Stay calm. Use the "My location" button on the map or enable SOS live tracking to share your GPS link instantly with helpers.';
+            }
+            if(m.includes('festival') || m.includes('event')){
+                return 'December highlights: Pushkar cultural nights, Jaipur Literature preview meets, Mount Abu Winter Festival (29-31 Dec). Crowds peak weekends—use Smart City alerts in Assist tab.';
+            }
+            if(m.includes('water') || m.includes('phed')){
+                return 'PHED bulletin: Jal Mahal water taxi paused 18 Dec, Jodhpur Sardarpura pipeline flushing 6-9am, Pushkar ghats sanitized daily 6am. Live widget available under Help Desk.';
+            }
+            if(m.includes('language')){
+                return 'Tap the globe icon to switch among 12 languages. AI replies in the language you choose, and SOS screens keep icons large for clarity.';
+            }
+            if(m.includes('mappls') || m.includes('direction')){
+                return 'Every attraction popup provides both Google Maps and Mappls links. Pick your preferred navigation and it will open with destination pinned.';
+            }
+            if(m.includes('food') || m.includes('eat')){
+                return `Must try: Dal Baati Churma, Laal Maas, Ghewar, Mirchi Bada, Mawa Kachori. In Jaipur choose 1135AD or Masala Chowk; in Jodhpur head to Shandar Sweet Home.`;
+            }
+            if(m.includes('plan') && m.includes('day')){
+                const match = m.match(/(\d+)/);
+                if(match){
+                    const days = parseInt(match[0]);
+                    if(trips[days]) return `Sure! Check the Trips tab for the <b>${trips[days].title}</b>. Highlights: ${trips[days].days.map(d=>d.title).slice(0,3).join(', ')}.`;
+                    return 'I have curated plans for 1,2,3,5,7 and 10 days. Pick one or ask for custom interests.';
+                }
+            }
+            if(m.includes('safety') || m.includes('emergency')){
+                return 'Safety tools ready: tap SOS for live hospitals, enable live tracking, share GPS link and call 112/100 instantly. Tourist police helpline Jaipur: 0141-2622301.';
+            }
+            return 'I can plan itineraries, find directions, translate phrases, list hospitals, show weather, women-safe stays and PHED alerts. Ask me about any city, festival or safety doubt!';
+        }
+
+        function showTrip(days, btn){
+            currentTrip = days;
+            document.querySelectorAll('.trip-btn').forEach(b => b.classList.remove('bg-pink-500','text-white'));
+            if(btn) btn.classList.add('bg-pink-500','text-white');
+            const trip = trips[days];
+            if(!trip) return;
+            document.getElementById('tripContent').innerHTML = `
+                <div class="bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-3xl p-6">
+                    <h3 class="text-2xl font-royal">${trip.title}</h3>
+                    <p class="text-sm text-white/80">${days} days • December comfort with average ${weatherByCity.Jaipur.day}°C</p>
+                </div>
+                ${trip.days.map((d,i)=>`
+                    <div class="bg-white rounded-3xl p-5 shadow">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-12 h-12 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center font-bold floating-icon">${i+1}</div>
+                            <div>
+                                <h4 class="font-semibold">Day ${i+1}: ${d.title}</h4>
+                                <p class="text-xs text-gray-500">22°C day • 8°C night</p>
+                            </div>
+                        </div>
+                        <div class="space-y-3">
+                            ${d.activities.map(a=>`
+                                <div class="flex flex-wrap items-center gap-3 border rounded-2xl p-3">
+                                    <span class="text-sm font-medium text-pink-600 w-20">${a.time}</span>
+                                    <span class="flex-1 text-sm">${a.activity}</span>
+                                    <a class="px-3 py-1 text-xs bg-pink-100 rounded-xl" target="_blank" href="https://maps.google.com/?daddr=${a.lat},${a.lng}">Directions</a>
+                                </div>`).join('')}
+                        </div>
+                    </div>`).join('')}`;
+        }
+
+        function downloadTrip(){
+            const trip = trips[currentTrip];
+            let content = `${trip.title}\n${'='.repeat(30)}\n`;
+            trip.days.forEach((d,i)=>{
+                content += `\nDay ${i+1}: ${d.title}\n`;
+                d.activities.forEach(a => content += `  ${a.time} - ${a.activity}\n`);
+            });
+            const blob = new Blob([content], { type:'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `RaajSafar_${currentTrip}days.txt`;
+            a.click();
+        }
+
+        function shareTrip(){
+            const trip = trips[currentTrip];
+            const text = `Planning ${trip.title} via RaajSafar AI!`;
+            if(navigator.share) navigator.share({ title:trip.title, text });
+            else navigator.clipboard.writeText(text).then(()=>alert('Trip copied'));            
+        }
+
+        function convertCurrency(){
+            const amount = parseFloat(document.getElementById('inrInput').value);
+            const currency = document.getElementById('currencySelect').value;
+            if(!amount){ document.getElementById('currencyResult').textContent = 'Enter INR amount'; return; }
+            const rates = { USD:0.012, EUR:0.011, GBP:0.0095, JPY:1.82 };
+            const result = amount * rates[currency];
+            document.getElementById('currencyResult').textContent = `≈ ${currency} ${result.toFixed(2)}`;
+        }
+
+        function setDonation(amount){
+            donationAmount = parseInt(amount) || 0;
+            document.getElementById('donationDisplay').textContent = `₹${donationAmount}`;
+            document.querySelectorAll('.donation-btn').forEach(btn => btn.classList.remove('bg-pink-500','text-white'));
+            if(event?.target?.classList)
+                event.target.classList.add('bg-pink-500','text-white');
+        }
+
+        function processDonation(){
+            if(donationAmount < 10){ alert('Minimum ₹10 please'); return; }
+            const name = document.getElementById('donorName').value || 'Friend of Rajasthan';
+            alert(`Thank you ${name}! Contribution of ₹${donationAmount} recorded. Receipt will be emailed.`);
+            document.getElementById('donorMsg').value = '';
+            document.getElementById('customAmount').value = '';
+        }
+
+        function openLanguageModal(){
+            document.getElementById('languageModal').classList.remove('hidden');
+            document.getElementById('languageModal').classList.add('visible');
+        }
+        function closeLanguageModal(){
+            document.getElementById('languageModal').classList.add('hidden');
+            document.getElementById('languageModal').classList.remove('visible');
+        }
+        function populateLanguages(){
+            const grid = document.getElementById('languageGrid');
+            grid.innerHTML = languages.map(l => `<button class="border rounded-2xl p-3 flex items-center gap-2" onclick="setLanguage('${l.code}')">${l.flag}<span>${l.label}</span></button>`).join('');
+        }
+        let currentLang = 'en';
+        function setLanguage(code){
+            currentLang = code;
+            document.getElementById('currentLangCode').textContent = code.toUpperCase();
+            const trans = translations[code] || translations['en'];
+            document.querySelectorAll('[data-translate]').forEach(el => {
+                const key = el.dataset.translate;
+                if(trans[key]) el.textContent = trans[key];
+            });
+            closeLanguageModal();
+        }
+
+        function populateTravelerReviews(){
+            const grid = document.getElementById('reviewGrid');
+            grid.innerHTML = featuredReviews.map(r => `
+                <div class="border rounded-2xl p-3 flex gap-3 card-hover glow-card">
+                    <img src="${r.image}" class="w-12 h-12 rounded-2xl object-cover floating-icon" alt="${r.name}">
+                    <div>
+                        <p class="text-sm font-semibold">${r.name}</p>
+                        <p class="text-xs text-gray-500">${r.origin} • ${r.city}</p>
+                        <p class="text-xs text-gray-600">${r.quote}</p>
+                    </div>
+                </div>`).join('');
+        }
+
+        function populateThanksWall(){
+            const wall = document.getElementById('thanksWall');
+            wall.innerHTML = gratitudeNotes.map(note => `
+                <div class="border rounded-2xl p-4 card-hover">
+                    <p class="text-sm font-semibold">${note.name}</p>
+                    <p class="text-xs text-gray-500">${note.amount}</p>
+                    <p class="text-sm text-gray-600 mt-2">${note.message}</p>
+                </div>`).join('');
+        }
+
+        function updateCityInsight(city){
+            currentInsightCity = city;
+            const data = weatherByCity[city] || weatherByCity['Jaipur'];
+            document.getElementById('cityInsightName').textContent = city;
+            document.getElementById('cityInsightTemp').textContent = `${data.day}°C / ${data.night}°C`;
+            document.getElementById('cityInsightRain').textContent = `Rain chance ${data.rain}%`;
+            document.getElementById('cityInsightTips').textContent = data.tips.join(', ');
+            const picks = places.filter(p => p.city === city).slice(0,3).map(p => p.name);
+            document.getElementById('cityInsightHighlight').textContent = picks.length ? `Top experiences: ${picks.join(', ')}` : 'Explore nearby towns for curated stays.';
+        }
+
+        function focusCityOnMap(city){
+            const spot = places.find(p => p.city === city);
+            if(spot){ map.setView([spot.lat, spot.lng], 11); }
+        }
+
+        function openCityDirections(provider){
+            const city = currentInsightCity || 'Jaipur';
+            const query = encodeURIComponent(`${city} Rajasthan`);
+            if(provider === 'mappls') window.open(`https://www.mappls.com/place/${query}`, '_blank');
+            else window.open(`https://maps.google.com/?q=${query}`, '_blank');
+        }
+
+        function populateWomenSafety(){
+            document.getElementById('womenTips').innerHTML = womenSafetyTips.map(t => `<li>${t}</li>`).join('');
+            document.getElementById('womenPlan').innerHTML = womenSafetyPlan.map(item => `<div class="border rounded-xl p-2"><p class="text-xs text-pink-600 font-semibold">${item.time}</p><p>${item.plan}</p></div>`).join('');
+            document.getElementById('womenContacts').innerHTML = womenContactList.map(c => `<li>${c}</li>`).join('');
+            document.getElementById('womenStay').innerHTML = womenSafeStays.map(stay => `<div class="border rounded-xl p-2 flex gap-2"><i class="fas fa-check text-pink-500 mt-1"></i><p>${stay}</p></div>`).join('');
+        }
+
+        function populateFootfall(){
+            const filter = document.getElementById('footfallFilter').value;
+            const container = document.getElementById('footfallCards');
+            const filtered = footfallData.filter(item => filter === 'all' ? true : item.type === filter);
+            container.innerHTML = filtered
+                .map(item => `
+                    <div class="footfall-card">
+                        <div class="flex items-start justify-between mb-2 relative z-10">
+                            <div>
+                                <p class="footfall-label">${item.type}</p>
+                                <h4 class="text-lg font-semibold text-royal">${item.place}</h4>
+                                <p class="text-xs text-gray-500">${item.city} • Peak ${item.time}</p>
+                            </div>
+                            <span class="footfall-chip ${item.status==='High' ? 'bg-red-50 text-red-600 border-red-100' : item.status==='Medium' ? 'bg-amber-50 text-amber-600 border-amber-100' : 'bg-emerald-50 text-emerald-600 border-emerald-100'}">${item.status} footfall</span>
+                        </div>
+                        <p class="text-sm text-gray-600 relative z-10">${item.tip}</p>
+                        <div class="mt-4 flex items-center gap-3 text-xs text-gray-500 relative z-10">
+                            <span><i class="fas fa-user-friends text-pink-500 mr-1"></i>Sensors synced</span>
+                            <span><i class="fas fa-clock text-amber-500 mr-1"></i>Updates 30m</span>
+                        </div>
+                    </div>`).join('');
+        }
+
+        function showSection(section){
+            document.querySelectorAll('.section-content').forEach(sec => sec.classList.remove('active'));
+            document.getElementById(`${section}-section`).classList.add('active');
+            document.querySelectorAll('[data-section]').forEach(btn => btn.classList.remove('nav-active','bg-pink-50','text-pink-600'));
+            document.querySelectorAll(`[data-section="${section}"]`).forEach(btn => btn.classList.add('nav-active','bg-pink-50','text-pink-600'));
+            if(section === 'explore') setTimeout(()=>map.invalidateSize(), 200);
+            window.scrollTo({ top:0, behavior:'smooth' });
+        }
+    </script>
+    <!-- ── Real-time temperature (Open-Meteo, free, no API key needed) ── -->
+    <script>
+        const _liveCoords = {
+            'Jaipur':         { lat: 26.9124, lon: 75.7873 },
+            'Jodhpur':        { lat: 26.2389, lon: 73.0243 },
+            'Udaipur':        { lat: 24.5854, lon: 73.7125 },
+            'Jaisalmer':      { lat: 26.9157, lon: 70.9083 },
+            'Ajmer':          { lat: 26.4499, lon: 74.6399 },
+            'Pushkar':        { lat: 26.4897, lon: 74.5511 },
+            'Sawai Madhopur': { lat: 25.9896, lon: 76.3613 },
+            'Bikaner':        { lat: 28.0229, lon: 73.3119 },
+            'Chittorgarh':    { lat: 24.8887, lon: 74.6269 },
+            'Mount Abu':      { lat: 24.5926, lon: 72.7156 },
+            'Rajsamand':      { lat: 25.0629, lon: 73.8833 },
+            'Mandawa':        { lat: 28.0558, lon: 75.1471 }
+        };
+
+        async function _fetchLiveTemp(city) {
+            const c = _liveCoords[city];
+            if (!c) return;
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKolkata&forecast_days=1`;
+            try {
+                const res = await fetch(url);
+                const d = await res.json();
+                const day   = Math.round(d.daily.temperature_2m_max[0]);
+                const night = Math.round(d.daily.temperature_2m_min[0]);
+                const rain  = Math.round(d.daily.precipitation_probability_max[0]);
+                if (weatherByCity[city]) {
+                    weatherByCity[city].day   = day;
+                    weatherByCity[city].night = night;
+                    weatherByCity[city].rain  = rain;
+                }
+                const sel = document.getElementById('weatherCity');
+                if (sel && sel.value === city) updateWeatherPanel();
+            } catch(e) { /* silently keep static fallback */ }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            Object.keys(_liveCoords).forEach(city => _fetchLiveTemp(city));
+        });
+    </script>
+</body>
+</html>
